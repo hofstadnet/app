@@ -68,3 +68,5 @@ main { max-width: 64rem; }
 @media (max-width: 720px) { .hero { grid-template-columns: 1fr; padding: 24px 20px; } .hero h1 { font-size: 1.8rem; } }
 .sso { align-items: center; gap: 12px; min-height: 48px; }
 .sso-ico { width: 20px; height: 20px; flex: none; }
+/* Samme bakgrunn som Flylogg, Været og Status: flat i lys visning, og i mørk en svak glød øverst som går over i --bg */
+:root:not([data-theme="light"]) body { background: radial-gradient(120% 60% at 50% -10%, #14303F 0%, transparent 60%), linear-gradient(180deg, #0F1E29, var(--bg) 420px); background-attachment: fixed; }
