@@ -22,7 +22,7 @@ h1, h2 { font-family: var(--display, 'Inter Tight', Inter, sans-serif); color: v
 [data-theme="dark"] .mode .i-moon, [data-theme="light"] .mode .i-sun { background: var(--primary, #C8F238); color: var(--on-primary, #0B2433); }
 @media (max-width: 520px) { .top .nav { display: none; } .top .mode { margin-left: auto; } }
 
-main { width: min(1100px, 100%); box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
+main { max-width: 1100px; box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
 .foot { width: min(1100px - 2 * clamp(16px, 4vw, 40px), calc(100% - 2 * clamp(16px, 4vw, 40px))); margin: 0 auto 24px; padding: 16px 0; border-top: 1px solid var(--rule, #22323C); color: var(--text, #C2D0D8); font-size: 12.5px; }
 .foot a { color: inherit; }
 

@@ -81,3 +81,41 @@ test('«Logg inn» på forsiden kommer tilbake til forsiden', async () => {
   const r2 = await worker.fetch(new Request('https://app.example.invalid/flylogg/api/login'), env);
   assert.equal(r2.headers.get('Location'), '../');
 });
+
+test('andre skrivemåter av en stoppet sti slipper ikke gjennom', async () => {
+  const { blocked, canonical } = await import('../../src/route.js');
+  const fl = PARTS.find((p) => p.id === 'flylogg'), st = PARTS.find((p) => p.id === 'status');
+  for (const [part, rest] of [
+    [wx, '//api/me/tokens'], [st, '//api/v1/tokens'], [fl, '/api//v1/health'], [fl, '/api//mcp'],
+    [fl, '/api/./v1/flights'], [fl, '/api/%2e%2e/api/v1/x'], [fl, '/api%2fv1/flights'], [fl, '/api\\v1/flights'],
+    [fl, '/API/V1/flights'], [wx, '/Api/Me/Tokens'], [st, '/MCP'],
+  ]) assert.equal(blocked(part, rest), true, rest);
+  assert.equal(canonical('/api/me'), true);
+  assert.equal(canonical('/api//me'), false);
+  assert.equal(canonical('/a/../b'), false);
+  assert.equal(canonical('/a/%2E/b'), false);
+});
+
+test('administrasjon og tokener i Konto stoppes under alle delene', async () => {
+  const { blocked } = await import('../../src/route.js');
+  for (const part of PARTS) {
+    assert.equal(blocked(part, '/api/konto/admin'), true, part.id);
+    assert.equal(blocked(part, '/api/konto/admin/users/1'), true, part.id);
+    assert.equal(blocked(part, '/api/konto/tokens'), true, part.id);
+    assert.equal(blocked(part, '/api/konto/tokens/abc'), true, part.id);
+    assert.equal(blocked(part, '/api/konto/me'), false, part.id);
+  }
+});
+
+test('Workeren svarer 404 på dobbel skråstrek og Konto-administrasjon, uansett metode', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  let reached = 0;
+  const svc = { fetch: async () => { reached += 1; return new Response('ok'); } };
+  const env = { FLIGHTS: svc, WX: svc, STATUS: svc, ASSETS: { fetch: async () => new Response('a') } };
+  for (const [method, path] of [['GET', '/vaeret//api/me/tokens'], ['GET', '/status//api/v1/tokens'], ['GET', '/flylogg/api//v1/health'],
+    ['POST', '/vaeret/api/konto/admin/users'], ['PATCH', '/flylogg/api/konto/tokens/x'], ['DELETE', '/status/api/konto/tokens/x']]) {
+    const r = await worker.fetch(new Request(`https://app.example.invalid${path}`, { method }), env, {});
+    assert.equal(r.status, 404, `${method} ${path}`);
+  }
+  assert.equal(reached, 0);
+});

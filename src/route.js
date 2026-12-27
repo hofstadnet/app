@@ -2,6 +2,9 @@
 
 const ID = /^[a-z][a-z0-9-]{0,30}$/;
 
+// Gjelder alle delene: administrasjon og tokener i Konto brukes bare på delenes egne adresser (beslutning 0002).
+export const COMMON_BLOCKED = ['/api/konto/admin', '/api/konto/tokens'];
+
 /** Finner delen og stien inne i den. null når adressen ikke hører til noen del. */
 export function match(pathname, parts) {
   const m = /^\/([^/]+)(\/.*)?$/.exec(pathname);
@@ -11,11 +14,23 @@ export function match(pathname, parts) {
   return { part, rest: m[2] ?? null };
 }
 
+/**
+ * Bare vanlige stier slippes gjennom: ingen tomme ledd (//), ingen . eller .. og ingen kodet punktum, skråstrek eller
+ * omvendt skråstrek. Da kan ikke en annen skrivemåte av samme sti komme forbi blocked().
+ */
+export function canonical(rest) {
+  if (rest == null) return true;
+  if (!rest.startsWith('/') || rest.includes('//') || rest.includes('\\')) return false;
+  if (/%(2e|2f|5c)/i.test(rest)) return false;
+  return !rest.split('/').some((seg) => seg === '.' || seg === '..');
+}
+
 /** Stier som bare brukes på tjenestens egen adresse (token-API, MCP, mottak). «/x/» gir alt under, «/x» gir x og alt under. */
 export function blocked(part, rest) {
-  const path = new URL(rest, 'https://x.invalid').pathname;
-  return (part.blocked || []).some((b) => {
-    const base = b.replace(/\/$/, '');
+  if (!canonical(rest)) return true;
+  const path = rest.toLowerCase();
+  return [...(part.blocked || []), ...COMMON_BLOCKED].some((b) => {
+    const base = b.replace(/\/$/, '').toLowerCase();
     return path === base || path.startsWith(`${base}/`);
   });
 }
