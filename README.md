@@ -42,7 +42,7 @@ vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` vis
 
 Svarer alle delene 403, er man innlogget i Access uten tilgang i noen del. Da vises en forklaring med Logg ut. Når man
 er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging.
-Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om.
+Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om. Siden får samme toppfelt fra fellespakken som forsiden uten innlogging (`public/nf.js`).
 
 ## Toppfelt og meny
 
