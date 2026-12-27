@@ -30,7 +30,7 @@ export default {
     const svc = env[hit.part.binding];
     if (!svc) return text(503, 'Delen er ikke koblet til');
     const to = inner(url, hit.part, hit.rest, { keepHost: local });
-    const res = await svc.fetch(new Request(to, req));
+    const res = await svc.fetch(toPart(to, req));
     // En side i delen som ikke finnes, og som delen svarer tom eller som tekst på: vis skallets 404-side
     if (res.status === 404 && req.method === 'GET' && (req.headers.get('Accept') || '').includes('text/html')
       && !(res.headers.get('Content-Type') || '').includes('text/html') && !hit.rest.startsWith('/api/')) {
@@ -51,6 +51,14 @@ async function notFound(env, url) {
   return new Response(page.body, { status: 404, headers: page.headers });
 }
 
+// Forespørselen til delen over bindingen. X-HN-App sier at den kommer fra den samlede siden, så delen ikke sender den
+// videre hit igjen under overgangen fra de gamle adressene (src/redirect.js i wx og flights). Den gir ingen tilgang.
+function toPart(to, req) {
+  const r = new Request(to, req);
+  r.headers.set('X-HN-App', '1');
+  return r;
+}
+
 // Fellespakken og Konto-svaret gjennom Været (src/konto.js)
 async function konto(req, env, url, k, local) {
   if (k.kind === 'page') return new Response(null, { status: 302, headers: { Location: k.to } });
@@ -60,8 +68,8 @@ async function konto(req, env, url, k, local) {
   const to = inner(url, via, url.pathname, { keepHost: local });
   if (k.kind === 'shell') {
     if (!svc) return emptyShell(url.pathname);
-    try { const r = await svc.fetch(new Request(to, req)); return r.ok ? r : emptyShell(url.pathname); } catch { return emptyShell(url.pathname); }
+    try { const r = await svc.fetch(toPart(to, req)); return r.ok ? r : emptyShell(url.pathname); } catch { return emptyShell(url.pathname); }
   }
   if (!svc) return text(503, 'Konto er ikke koblet til');
-  return svc.fetch(new Request(to, req));
+  return svc.fetch(toPart(to, req));
 }

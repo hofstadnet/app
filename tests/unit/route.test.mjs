@@ -136,3 +136,12 @@ test('en side i delen som ikke finnes, gir skallets 404-side i nettleseren', asy
   r = await worker.fetch(new Request('https://app.example.invalid/flylogg/finnesikke'), env, {});
   assert.equal(asked, null);
 });
+
+test('forespørselen til delen sier at den kommer fra den samlede siden', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  let seen = null;
+  const svc = { fetch: async (r) => { seen = r.headers.get('X-HN-App'); return new Response('ok'); } };
+  const env = { FLIGHTS: svc, WX: svc, STATUS: svc, ASSETS: { fetch: async () => new Response('a') } };
+  await worker.fetch(new Request('https://app.example.invalid/vaeret/stasjon'), env, {});
+  assert.equal(seen, '1');
+});
