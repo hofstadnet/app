@@ -1,6 +1,6 @@
 // Flytting av lagrede valg fra de gamle adressene (wx.hofstad.net, flights.hofstad.net, status.hofstad.net) til
 // app.hofstad.net. Nettleseren skiller lagringen per adresse, så den gamle siden sender valgene sine hit én gang i
-// adressen etter # (sendes aldri til serveren og logges ikke): /flytt#v1.<del>.<base64url av JSON {nøkkel: tekst}>.
+// adressen etter # (sendes aldri til serveren og logges ikke): /flytt.html#v1.<del>.<base64url av JSON {nøkkel: tekst}>.
 // Rene funksjoner her, så de kan testes. Selve lagringen står i flytt.js. Se docs/flytting.md.
 
 // Nøklene hver del kan flytte: bare delens egne prefiks. Holdes lik «store» i src/parts.js (testen sjekker det).
