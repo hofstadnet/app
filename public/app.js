@@ -36,11 +36,13 @@ async function signedIn() {
   return false;
 }
 
+// Kortet er en boks, ikke én stor lenke: tittelen, radene og knappen kan hver ha sin lenke (ingen lenker inni lenker).
 function cardEl(c, big = false) {
-  const card = el(c.href ? 'a' : 'div', `card tone-${c.tone}${big ? ' hero-card' : ''}`);
-  if (c.href) card.href = c.href;
+  const card = el('article', `card tone-${c.tone}${big ? ' hero-card' : ''}`);
   const head = el('div', 'card-head');
-  head.append(el('span', 'card-part', parts.find((p) => p.id === c.part)?.name || c.part), el('strong', null, c.title));
+  const title = el(c.href ? 'a' : 'strong', c.href ? 'card-title' : null, c.title);
+  if (c.href) title.href = c.href;
+  head.append(el('span', 'card-part', parts.find((p) => p.id === c.part)?.name || c.part), title);
   card.append(head);
   if (c.kind === 'stat') {
     const v = el('div', 'stat', c.value);
@@ -51,8 +53,8 @@ function cardEl(c, big = false) {
     const ul = el('ul', 'rows');
     for (const r of c.rows) {
       const li = el('li', r.tone ? `tone-${r.tone}` : null);
-      const inner = r.href && !c.href ? el('a') : el('span');
-      if (r.href && !c.href) inner.href = r.href;
+      const inner = el(r.href ? 'a' : 'span');
+      if (r.href) inner.href = r.href;
       inner.append(el('span', 'rl', r.label), el('span', 'rv', r.value));
       li.append(inner);
       ul.append(li);
@@ -60,7 +62,7 @@ function cardEl(c, big = false) {
     card.append(ul);
   }
   if (c.note) card.append(el('p', 'note', c.note));
-  if (c.action && !c.href) { const a = el('a', 'btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
+  if (c.action) { const a = el('a', 'btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
   return card;
 }
 
