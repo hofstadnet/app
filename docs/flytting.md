@@ -50,6 +50,8 @@ flights.hofstad.net. Slik holdes det i gang uten at bokmerket må dras på nytt:
   gamle bokmerket får dette av seg selv.
 - `/?fl=…#/kilde` sendes videre som resten. Nettleseren tar med teksten etter `#`.
 - Siden i Flylogg tar alt imot meldinger fra kilden, uansett hvilken adresse den selv har.
+- Siden lager bokmerket med `location.origin` (flights `public/js/app.js`). På app.hofstad.net må det være adressen
+  til delen (`…/flylogg`), ellers åpner nye bokmerker forsiden. Rettes i flights før flyttingen.
 - Bokmerket med all koden (uten lasting) har adressen fast i seg. Det må dras på nytt, og siden sier fra om det.
 - Dette prøves med en oppdiktet kilde i nettlesertestene i flights før Flylogg sendes videre.
 
