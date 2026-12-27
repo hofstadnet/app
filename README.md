@@ -1,27 +1,51 @@
-# <repo-navn>
+# Den samlede siden (app.hofstad.net)
 
-<!-- Én setning: hva repoet er, og for hvem. -->
+Et tynt skall som viser Flylogg, Været og Status på én adresse: forsiden lister delene, og `/flylogg/`, `/vaeret/` og
+`/status/` er de samme tjenestene som på flights.hofstad.net, wx.hofstad.net og status.hofstad.net. Skallet har ingen
+kopi av koden og ingen database. De egne adressene virker som før. Prøve, valgt av eieren 27.12.2026
+([beslutning 0001](docs/decisions/0001-tynt-skall.md)).
 
-## Kom i gang
+## Slik henger det sammen
 
-<!-- Hvordan installere, bygge og teste lokalt. -->
+```
+nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /flylogg/… ── binding FLIGHTS ── Worker flights
+                  │                  (src/index.js)        ├─ /vaeret/…  ── binding WX      ── Worker wx
+                  └─ Access foran /<del>/api               └─ /status/…  ── binding STATUS  ── Worker hofstadnet-status
+```
 
-## Etter at repoet er laget fra malen
+- **Ingen sti for tjenesten:** skallet sender `/vaeret/api/me` videre som `/api/me`, med tjenestens egen vert. Tjenesten
+  ser de samme adressene som på egen adresse. Derfor bruker sidene relative adresser (`docs/grunnsti.md` i wx og
+  flights, «Under en sti» i status/worker/README.md).
+- **Videresendinger:** en `Location` fra roten (`/flyvaer`) eller til tjenestens egen vert får stien foran. Relative og
+  `/cdn-cgi/` (innloggingen på verten) står urørt (`src/route.js`).
+- **Innlogging:** Access-appen i [infra/](infra/README.md) står foran `/<del>/api` med samme Google-innlogging. Hver
+  tjeneste godtar aud-en til appen i tillegg til sin egen (`ACCESS_AUD` med flere verdier) og avgjør selv hvem som får se
+  hva.
+- **Bare for nettleseren:** token-API, MCP og mottak fra andre tjenester (`blocked` i `src/parts.js`) gir 404 her og
+  brukes på tjenestens egen adresse.
+- **Lagring i nettleseren:** delene deler opphav her, så nøklene har prefiks (`flylogg.`, `wx.`, `status.`), og
+  service workerne gjelder bare sin sti. Valg som er lagret på de egne adressene, følger ikke med hit.
 
-- [ ] Fyll inn denne README-en og `description` på repoet.
-- [ ] Fyll inn `AGENTS.md`: prosjektet, kommandoene og reglene som gjelder repoet. Felles regler:
-      https://github.com/hofstadnet/guidelines.
-- [ ] `.github/workflows/code-scanning.yml`: legg til språkene repoet bruker.
-- [ ] `.github/dependabot.yml`: slå på økosystemene repoet bruker.
-- [ ] `.github/workflows/dependabot-automerge.yml`: utvid til flere økosystemer når repoet har tester som fanger
-      brudd, og bruk et app-token hvis repoet publiserer ved push til `main`.
-- [ ] Privat repo: slett `.github/workflows/scorecard.yml`.
-- [ ] Legg repoet til i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations) (synlighet,
-      beskrivelse og påkrevde sjekker) i en pull request, og kjør `node scripts/apply-settings.mjs --repo <navn>` og så
-      `--apply` der når den er merget. Det setter regelsettet, sikkerhetsinnstillingene og tilgangen for teamet, som
-      ikke følger med når et repo lages fra en mal. Et repo som ikke står i `github.json`, meldes av den ukentlige
-      kontrollen.
-- [ ] Legg til en `build`/`test`-jobb og legg den til som påkrevd sjekk i `github.json`.
+## Ny del
+
+1. Tjenesten bruker relative adresser og har en Worker i samme Cloudflare-konto.
+2. Legg delen i `src/parts.js` (id, binding, vert, navn, tekst og stier som skal stoppes), bindingen i
+   `wrangler.jsonc` og id-en i `infra/terraform.tfvars`. Testene sjekker at de tre stemmer.
+3. Legg aud-en fra Access-appen (`tofu output access_aud`, eller planen etter apply) til i `ACCESS_AUD` hos tjenesten.
+
+## Kommandoer
+
+| Kommando | Når |
+| --- | --- |
+| `npm ci` | Etter kloning og etter endringer i `package-lock.json` |
+| `npm run test:unit` | Etter endringer i `src/`, `infra/` eller `wrangler.jsonc` |
+| `npm run dev` | Lokalt på http://localhost:4345/. Start `wrangler dev` i flights, wx og status/worker først, så kobles bindingene til dem |
+
+## Publisering
+
+[deploy.yml](.github/workflows/deploy.yml) tester på hver pull request og publiserer fra `main` i miljøet `production`
+når `APP_HOSTNAME` er satt. [infra.yml](.github/workflows/infra.yml) lager Access-appen etter godkjenning. Oppsettet
+første gang står i [infra/README.md](infra/README.md).
 
 ## Sikkerhet
 

@@ -1,0 +1,24 @@
+// Den samlede siden (Worker hofstadnet-app). Adressen settes av publiseringen fra repovariabelen APP_HOSTNAME
+// (deploy.yml bytter ut app.example.invalid), så den ikke står i repoet.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hofstadnet-app",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-21",
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
+  "routes": [{ "pattern": "app.example.invalid", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // Skallet logger ingenting selv. invocation_logs og traces tar med hele adressen og er av.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 },
+    "traces": { "enabled": false }
+  },
+  // Delene. Navnene er Workerne i samme konto; skallet kaller dem direkte, uten å gå ut på nettet.
+  "services": [
+    { "binding": "FLIGHTS", "service": "flights" },
+    { "binding": "WX", "service": "wx" },
+    { "binding": "STATUS", "service": "hofstadnet-status" }
+  ]
+}

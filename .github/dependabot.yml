@@ -13,15 +13,15 @@ updates:
       actions:
         patterns: ["*"]
 
-  # TILPASS: fjern kommentaren for økosystemene repoet bruker (npm, pip, gomod, docker, ...).
-  # - package-ecosystem: npm
-  #   directory: /
-  #   schedule:
-  #     interval: monthly
-  #   labels: ["dependencies"]
-  #   cooldown:
-  #     default-days: 7
-  #     semver-major-days: 30
-  #   groups:
-  #     npm:
-  #       patterns: ["*"]
+  # npm-oppdateringer slås aldri sammen automatisk (dependabot-automerge.yml tar bare github-actions)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      npm:
+        patterns: ["*"]

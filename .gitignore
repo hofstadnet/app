@@ -22,3 +22,8 @@ __pycache__/
 *.key
 *.p12
 *.pfx
+node_modules/
+.wrangler/
+.state/
+public/vendor/
+worker-bundle/
