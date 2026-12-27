@@ -20,6 +20,12 @@ meny, vises ikke.
 
 ## Endepunktene hos hver del
 
+Skjemaet er [contracts/produkt/v1.json](../contracts/produkt/v1.json). Delene har en kopi og en test mot den, og
+kopiene holdes like med dette.
+
+Alle `href` er relative til delens prefiks og løses som `new URL(href, '/<id>/')`, så `turer`, `#/tur/12` og `?fav=1`
+virker. En del som er én side med ruter etter `#`, bruker `#/…`.
+
 Alle ligger under `api/produkt/v1/` hos tjenesten, altså `/<id>/api/produkt/v1/…` gjennom skallet. De står bak
 innloggingen, svarer bare med det brukeren har tilgang til, og gir JSON med `Cache-Control: private, max-age=60`.
 Feil eller tidsavbrudd (1,5 s) betyr at delen hoppes over, aldri at skallet feiler.
