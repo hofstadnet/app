@@ -41,7 +41,7 @@ Feil eller tidsavbrudd (1,5 s) betyr at delen hoppes over, aldri at skallet feil
   vises i den rekkefølgen de først dukker opp, og punkter uten `group` står øverst uten overskrift. Hvert punkt bør ha
   `icon`, så menyen ikke blir flat.
 - `href` er relativ til delens prefiks. Høyst 12 punkter. `primary` (høyst ett) blir den fremhevede knappen øverst i
-  sidemenyen og pluss-knappen i bunnmenyen. På mobil står `primary` og de tre første andre i bunnmenyen, og resten under
+  sidemenyen og pluss-knappen i bunnmenyen. På mobil står `primary` og de punktene som har `tab: true` (høyst tre), ellers de tre første, i bunnmenyen, og resten under
   «Mer» med de samme gruppene.
 - Valg som står i menyen, gjentas ikke som faner eller knapperad på siden. Faner som bytter visning av samme innhold
   (Liste, Kart, Begge) er greit.
