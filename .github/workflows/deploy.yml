@@ -93,7 +93,7 @@ jobs:
           HOST: ${{ vars.APP_HOSTNAME }}
         run: |
           [[ "$HOST" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || { echo "::error::APP_HOSTNAME er ikke en gyldig adresse"; exit 1; }
-          node -e 'const f="wrangler.jsonc",fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace("app.example.invalid",process.argv[1]))' "$HOST"
+          node -e 'const f="wrangler.jsonc",fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replaceAll("app.example.invalid",process.argv[1]))' "$HOST"
           grep -q "\"pattern\": \"$HOST\"" wrangler.jsonc
 
       - name: Publiser
