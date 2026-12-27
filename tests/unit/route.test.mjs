@@ -55,7 +55,9 @@ test('forsiden lister delene fra PARTS, og navnene escapes', async () => {
   const { partsHtml } = await import('../../src/home.js');
   const html = partsHtml(PARTS);
   for (const p of PARTS) assert.ok(html.includes(`href="${p.id}/"`) && html.includes(p.name));
-  assert.equal(partsHtml([{ id: 'x', name: '<b>', about: '"' }]), '<li><a class="part" href="x/"><strong>&lt;b&gt;</strong><span>&quot;</span></a></li>');
+  const one = partsHtml([{ id: 'x', name: '<b>', about: '"' }]);
+  assert.ok(one.includes('data-name="&lt;b&gt;"') && one.includes('<strong>&lt;b&gt;</strong><span>&quot;</span>'));
+  assert.ok(!one.includes('<b>'));
 });
 
 test('hver del har en binding i wrangler.jsonc, og id-ene er gyldige stier', async () => {
@@ -66,4 +68,16 @@ test('hver del har en binding i wrangler.jsonc, og id-ene er gyldige stier', asy
     assert.ok(conf.includes(`"binding": "${p.binding}"`), p.binding);
   }
   assert.equal(new Set(PARTS.map((p) => p.id)).size, PARTS.length);
+});
+
+test('«Logg inn» på forsiden kommer tilbake til forsiden', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  const env = {
+    FLIGHTS: { fetch: async () => new Response(null, { status: 302, headers: { Location: '../' } }) },
+    ASSETS: { fetch: async () => new Response('x') },
+  };
+  const r = await worker.fetch(new Request('https://app.example.invalid/flylogg/api/login?forsiden=1'), env);
+  assert.equal(r.headers.get('Location'), '/');
+  const r2 = await worker.fetch(new Request('https://app.example.invalid/flylogg/api/login'), env);
+  assert.equal(r2.headers.get('Location'), '../');
 });

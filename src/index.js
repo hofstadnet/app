@@ -1,6 +1,6 @@
 // Den samlede siden: et tynt skall foran Flylogg, Været og Status (og senere andre deler). Ingen kopi av koden og ingen
 // egen database. Forsiden er en liste over delene; alt under /<id>/ går til tjenesten over service binding.
-import { PARTS } from './parts.js';
+import { PARTS, ORDERED } from './parts.js';
 import { match, inner, outerLocation, blocked } from './route.js';
 import { homePage } from './home.js';
 
@@ -12,7 +12,7 @@ export default {
     const local = url.hostname === 'localhost';
     if (url.pathname === '/' || url.pathname === '/index.html') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return text(405, 'Bare GET');
-      return homePage(env, req, PARTS);
+      return homePage(env, req, ORDERED);
     }
     const hit = match(url.pathname, PARTS);
     if (!hit) return env.ASSETS.fetch(req);
@@ -26,7 +26,9 @@ export default {
     const loc = res.headers.get('Location');
     if (!loc) return res;
     const out = new Response(res.body, res);
-    out.headers.set('Location', outerLocation(loc, hit.part, { innerOrigin: to.origin, outerOrigin: url.origin }));
+    // «Logg inn» på forsiden går via innloggingen til første del og tilbake hit, ikke til delen
+    const home = hit.rest === '/api/login' && url.searchParams.has('forsiden') && res.status >= 300 && res.status < 400 && !loc.includes('/cdn-cgi/');
+    out.headers.set('Location', home ? '/' : outerLocation(loc, hit.part, { innerOrigin: to.origin, outerOrigin: url.origin }));
     return out;
   },
 };
