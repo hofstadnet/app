@@ -175,8 +175,15 @@ async function start() {
   if (icons) for (const li of document.querySelectorAll('#parts [data-part]')) li.querySelector('.pi')?.replaceWith(tile(li.dataset.part));
   const state = await signedIn();
   const signed = state === 'ok';
+  if (state === 'noaccess') {
+    // Uten tilgang vises ingen deler: bytteren i toppfeltet (og reservens lenker) tas bort.
+    $('landing').hidden = true;
+    $('noaccess').hidden = false;
+    await mountTop(false);
+    document.querySelectorAll('.hn-switch, [data-hn-top] .nav').forEach((n) => n.remove());
+    return;
+  }
   mountTop(signed);
-  if (state === 'noaccess') { $('landing').hidden = true; $('noaccess').hidden = false; return; }
   if (!signed) return;
   if (!demo) hint(true);
   $('landing').hidden = true;
