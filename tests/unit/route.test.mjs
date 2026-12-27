@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { match, inner, outerLocation } from '../../src/route.js';
+import { PARTS } from '../../src/parts.js';
+
+const wx = PARTS.find((p) => p.id === 'vaeret');
+
+test('stien velger delen, og resten går videre uten stien', () => {
+  assert.deepEqual(match('/vaeret/api/v1/stations', PARTS), { part: wx, rest: '/api/v1/stations' });
+  assert.deepEqual(match('/vaeret/', PARTS), { part: wx, rest: '/' });
+  assert.deepEqual(match('/vaeret', PARTS), { part: wx, rest: null });
+  assert.equal(match('/', PARTS), null);
+  assert.equal(match('/style.css', PARTS), null);
+  assert.equal(match('/ukjent/x', PARTS), null);
+});
+
+test('tjenesten ser sin egen vert og samme spørring', () => {
+  const u = inner('https://app.example.invalid/vaeret/termikk.html?lat=1', wx, '/termikk.html');
+  assert.equal(u.href, 'https://wx.hofstad.net/termikk.html?lat=1');
+  assert.equal(inner('http://localhost:4350/vaeret/', wx, '/', { keepHost: true }).href, 'http://localhost:4350/');
+});
+
+test('videresendinger fra roten får stien foran, relative og /cdn-cgi/ står urørt', () => {
+  const o = { innerOrigin: 'https://wx.hofstad.net', outerOrigin: 'https://app.example.invalid' };
+  assert.equal(outerLocation('/flyvaer', wx, o), '/vaeret/flyvaer');
+  assert.equal(outerLocation('../?ingen-tilgang', wx, o), '../?ingen-tilgang');
+  assert.equal(outerLocation('/cdn-cgi/access/login', wx, o), '/cdn-cgi/access/login');
+  assert.equal(outerLocation('https://wx.hofstad.net/x?y#z', wx, o), 'https://app.example.invalid/vaeret/x?y#z');
+  assert.equal(outerLocation('https://annen.example.invalid/', wx, o), 'https://annen.example.invalid/');
+  assert.equal(outerLocation('//annen.example.invalid/', wx, o), '//annen.example.invalid/');
+});
+
+test('token-API, MCP og mottak slippes ikke gjennom skallet', async () => {
+  const { blocked } = await import('../../src/route.js');
+  const fl = PARTS.find((p) => p.id === 'flylogg'), st = PARTS.find((p) => p.id === 'status');
+  assert.equal(blocked(fl, '/api/v1/flights'), true);
+  assert.equal(blocked(fl, '/api/mcp'), true);
+  assert.equal(blocked(fl, '/api/mcp/x'), true);
+  assert.equal(blocked(fl, '/api/mcpx'), false);
+  assert.equal(blocked(fl, '/api/flights'), false);
+  assert.equal(blocked(fl, '/api/x/../v1/flights'), true);
+  assert.equal(blocked(wx, '/api/token/v1/stations'), true);
+  assert.equal(blocked(wx, '/api/v1/stations'), false);
+  assert.equal(blocked(st, '/token/v1/status'), true);
+  assert.equal(blocked(st, '/api/v1/services'), false);
+});
+
+test('forsiden lister delene fra PARTS, og navnene escapes', async () => {
+  const { partsHtml } = await import('../../src/home.js');
+  const html = partsHtml(PARTS);
+  for (const p of PARTS) assert.ok(html.includes(`href="${p.id}/"`) && html.includes(p.name));
+  assert.equal(partsHtml([{ id: 'x', name: '<b>', about: '"' }]), '<li><a class="part" href="x/"><strong>&lt;b&gt;</strong><span>&quot;</span></a></li>');
+});
+
+test('hver del har en binding i wrangler.jsonc, og id-ene er gyldige stier', async () => {
+  const { readFileSync } = await import('node:fs');
+  const conf = readFileSync(new URL('../../wrangler.jsonc', import.meta.url), 'utf8');
+  for (const p of PARTS) {
+    assert.match(p.id, /^[a-z][a-z0-9-]{0,30}$/);
+    assert.ok(conf.includes(`"binding": "${p.binding}"`), p.binding);
+  }
+  assert.equal(new Set(PARTS.map((p) => p.id)).size, PARTS.length);
+});

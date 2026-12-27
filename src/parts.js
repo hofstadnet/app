@@ -1,0 +1,21 @@
+// Delene på den samlede siden. En ny del, også noe som ikke handler om fly, legges til her og som service binding i
+// wrangler.jsonc. Tjenesten selv endres ikke: den får forespørselen uten stien og med sin egen vert, som om den sto på
+// egen adresse. Den må bruke relative adresser (docs/grunnsti.md i wx og flights) og godta skallets Access-app (aud).
+//
+// id: stien (/<id>/). binding: navnet på bindingen. host: tjenestens egen adresse. name og about: kortet på forsiden.
+// blocked: stier i tjenesten som ikke slippes gjennom her. Token-API, MCP og mottak fra andre tjenester brukes bare på
+// tjenestens egen adresse, så skallet er bare for nettleseren.
+export const PARTS = [
+  {
+    id: 'flylogg', binding: 'FLIGHTS', host: 'flights.hofstad.net', name: 'Flylogg', about: 'Turene dine og klubbens',
+    blocked: ['/api/v1/', '/api/mcp'],
+  },
+  {
+    id: 'vaeret', binding: 'WX', host: 'wx.hofstad.net', name: 'Været', about: 'Målinger, varsel og termikk',
+    blocked: ['/api/token/', '/api/mcp', '/ingest/'],
+  },
+  {
+    id: 'status', binding: 'STATUS', host: 'status.hofstad.net', name: 'Status', about: 'Driften av sidene',
+    blocked: ['/token/', '/mcp', '/ingest/'],
+  },
+];

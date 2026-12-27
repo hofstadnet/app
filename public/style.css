@@ -1,0 +1,20 @@
+/* Forsiden til den samlede siden. Farger som Status og Været (mørk standard). */
+:root { color-scheme: dark; --bg: #0B141B; --card: #111D26; --line: #1F2E3A; --fg: #E8EEF2; --quiet: #8FA1AD; --acc: #C8F238; --ink: #12354A; }
+[data-theme="light"] { color-scheme: light; --bg: #F2F5F7; --card: #FFFFFF; --line: #D5DEE4; --fg: #12202A; --quiet: #55697A; --acc: #12354A; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 Inter, system-ui, sans-serif; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 800 1.35rem/1 'Inter Tight', Inter, sans-serif; letter-spacing: -.02em; }
+.logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #C8F238; }
+.logo svg { width: 20px; height: 20px; fill: #12354A; }
+.mode { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--quiet); cursor: pointer; }
+.mode .ico { width: 26px; height: 26px; padding: 4px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+[data-theme="dark"] .mode .i-moon, [data-theme="light"] .mode .i-sun { background: var(--acc); color: var(--bg); }
+main { max-width: 44rem; margin: 0 auto; padding: 32px 20px; }
+h1 { margin: 0 0 4px; font: 800 1.8rem/1.2 'Inter Tight', Inter, sans-serif; letter-spacing: -.02em; }
+.quiet { color: var(--quiet); margin: 0 0 24px; }
+.parts { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.part { display: flex; flex-direction: column; gap: 2px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: inherit; text-decoration: none; }
+.part strong { font-size: 1.15rem; }
+.part span { color: var(--quiet); font-size: .92rem; }
+.part:hover, .part:focus-visible { border-color: var(--acc); outline: none; }

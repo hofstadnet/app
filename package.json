@@ -1,0 +1,17 @@
+{
+  "name": "hofstadnet-app",
+  "private": true,
+  "description": "Den samlede siden: et tynt skall foran Flylogg, Været og Status.",
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "predev": "node scripts/vendor.mjs",
+    "dev": "wrangler dev --port 4345",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/inter-tight": "5.3.1",
+    "wrangler": "4.177.0"
+  }
+}
