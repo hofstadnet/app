@@ -46,7 +46,7 @@ a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align
 .part .hn-logo { width: 44px; height: 44px; border-radius: 13px; }
 .part .hn-logo .hn-ico { width: 24px; height: 24px; }
 .part strong { color: var(--ink, #E8F0F4); font: 700 1.15rem/1.2 var(--display, 'Inter Tight', sans-serif); }
-.part span { color: var(--soft, #8FA2AE); font-size: .92rem; }
+.part strong + span { color: var(--soft, #8FA2AE); font-size: .92rem; }
 .part:hover, .part:focus-visible { border-color: var(--primary, #C8F238); outline: none; }
 .pi { width: 28px; height: 28px; fill: none; stroke: var(--primary, #C8F238); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
