@@ -31,6 +31,11 @@ export default {
     if (!svc) return text(503, 'Delen er ikke koblet til');
     const to = inner(url, hit.part, hit.rest, { keepHost: local });
     const res = await svc.fetch(new Request(to, req));
+    // En side i delen som ikke finnes, og som delen svarer tom eller som tekst på: vis skallets 404-side
+    if (res.status === 404 && req.method === 'GET' && (req.headers.get('Accept') || '').includes('text/html')
+      && !(res.headers.get('Content-Type') || '').includes('text/html') && !hit.rest.startsWith('/api/')) {
+      return notFound(env, url);
+    }
     const loc = res.headers.get('Location');
     if (!loc) return res;
     const out = new Response(res.body, res);
@@ -40,6 +45,11 @@ export default {
     return out;
   },
 };
+
+async function notFound(env, url) {
+  const page = await env.ASSETS.fetch(new Request(new URL('/404.html', url)));
+  return new Response(page.body, { status: 404, headers: page.headers });
+}
 
 // Fellespakken og Konto-svaret gjennom Været (src/konto.js)
 async function konto(req, env, url, k, local) {
