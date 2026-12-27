@@ -119,3 +119,20 @@ test('Workeren svarer 404 på dobbel skråstrek og Konto-administrasjon, uansett
   }
   assert.equal(reached, 0);
 });
+
+test('en side i delen som ikke finnes, gir skallets 404-side i nettleseren', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  const svc = { fetch: async () => new Response('', { status: 404 }) };
+  let asked = null;
+  const env = { FLIGHTS: svc, WX: svc, STATUS: svc, ASSETS: { fetch: async (r) => { asked = new URL(r.url).pathname; return new Response('<h1>Fant ikke siden</h1>', { headers: { 'Content-Type': 'text/html' } }); } } };
+  const html = { Accept: 'text/html,*/*' };
+  let r = await worker.fetch(new Request('https://app.example.invalid/flylogg/finnesikke', { headers: html }), env, {});
+  assert.equal(r.status, 404);
+  assert.equal(asked, '/404.html');
+  assert.match(await r.text(), /Fant ikke siden/);
+  asked = null;
+  r = await worker.fetch(new Request('https://app.example.invalid/flylogg/api/finnesikke', { headers: html }), env, {});
+  assert.equal(asked, null);
+  r = await worker.fetch(new Request('https://app.example.invalid/flylogg/finnesikke'), env, {});
+  assert.equal(asked, null);
+});
