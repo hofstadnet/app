@@ -28,6 +28,15 @@ nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /fl
 - **Lagring i nettleseren:** delene deler opphav her, så nøklene har prefiks (`flylogg.`, `wx.`, `status.`), og
   service workerne gjelder bare sin sti. Valg som er lagret på de egne adressene, følger ikke med hit.
 
+## Forsiden og «I dag»
+
+Før innlogging viser forsiden delene og «Logg inn med Google» (`/<første del>/api/login?forsiden=1`, som sender tilbake
+til `/`). Etter innlogging viser `public/app.js` søk og kort fra delene etter [produktkontrakten](docs/produkt.md):
+`<del>/api/produkt/v1/kort` (med `?fav=` fra `<nøkkel>.favorites` i nettleseren, høyst 20) og `<del>/api/produkt/v1/sok?q=`.
+Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, ett hero-kort, høyst 8 treff per del.
+Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
+vises de andre. `/?demo` viser prøvedata uten innlogging.
+
 ## Overgang
 
 1. Felles toppfelt og meny fra fellespakken i Konto, styrt av sidene personen har tilgang til.
