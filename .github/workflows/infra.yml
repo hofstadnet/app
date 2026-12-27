@@ -181,7 +181,7 @@ jobs:
       # («saved plan is stale»), og da må kjøringen startes på nytt, så det lages en ny plan å godkjenne.
       - run: tofu apply -input=false -lock-timeout=2m -parallelism=4 -no-color plan.bin
       # Publiserer Workeren etter apply, så en ny database eller Access-app tas i bruk uten at noen trenger å gjøre mer.
-            - name: Publiser Workeren på nytt
+      - name: Publiser Workeren på nytt
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
