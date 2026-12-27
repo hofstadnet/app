@@ -1,0 +1,71 @@
+# Ett produkt: kontrakten mellom skallet og delene
+
+Hvordan skallet på app.hofstad.net og delene (Flylogg, Været, Status og senere andre) henger sammen. Valget står i
+[beslutning 0003](decisions/0003-ett-produkt.md). Konseptet med skisser: https://claude.ai/artifact/MQQX6kC7KZ8G8qevTpbrh4
+
+## Hvem eier hva
+
+| Del | Eier | Hvor |
+| --- | --- | --- |
+| Landingsside, «I dag», søkesiden, lista over delene | Skallet | dette repoet |
+| Toppfelt, meny (sidemeny på PC, bunnmeny på mobil), farger, bakgrunn, tema, ikoner | Fellespakken | `hofstadnet/account` |
+| Sidene i hver del, og meny, kort og søk for delen | Tjenesten selv | flights, wx, status, account |
+| Én side per sted (vær, webkamera, luftrom, turer) | Flylogg, som eier startstedene | flights, henter fra wx og luftrom over binding |
+
+## Lista over delene
+
+`src/parts.js` har én oppføring per del: `id` (prefikset), `binding`, `host`, `name`, `about`, `icon` (navnet på ikonet
+i fellespakken), `order` og `blocked`. Rekkefølgen i menyen følger `order`. En del som ikke svarer, eller som gir tom
+meny, vises ikke.
+
+## Endepunktene hos hver del
+
+Alle ligger under `api/produkt/v1/` hos tjenesten, altså `/<id>/api/produkt/v1/…` gjennom skallet. De står bak
+innloggingen, svarer bare med det brukeren har tilgang til, og gir JSON med `Cache-Control: private, max-age=60`.
+Feil eller tidsavbrudd (1,5 s) betyr at delen hoppes over, aldri at skallet feiler.
+
+### `meny`
+
+```json
+{ "v": 1, "items": [ { "id": "turer", "label": "Turer", "href": "turer" }, { "id": "logg", "label": "Logg tur", "href": "logg", "primary": true } ] }
+```
+
+- `href` er relativ til delens prefiks. Høyst 8 punkter. `primary` (høyst ett) blir pluss-knappen i bunnmenyen.
+- Tom `items` betyr at brukeren ikke har tilgang til delen.
+
+### `kort`
+
+```json
+{ "v": 1, "cards": [ { "id": "favoritter", "title": "Favoritter nå", "priority": 80, "kind": "list", "href": "#favoritter",
+  "rows": [ { "label": "Heia", "value": "4 (6) NV", "tone": "ok" } ] } ] }
+```
+
+- `kind`: `list` (høyst 5 `rows`), `stat` (`value`, `unit`, `note`) eller `status` (`tone`, `note`).
+- `tone`: `ok`, `warn`, `bad` eller `calm`. Skallet velger fargene.
+- `priority` 0–100 avgjør rekkefølgen i «I dag». Høyst 3 kort per del.
+- Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) kan bli toppfeltet i «I dag», med `action`
+  (`label`, `href`).
+
+### `sok?q=`
+
+```json
+{ "v": 1, "hits": [ { "kind": "sted", "label": "Heia", "sub": "Startsted · 620 moh", "href": "sted/heia" } ] }
+```
+
+- `q` er minst 2 tegn. Høyst 8 treff. Skallet slår sammen treffene fra alle delene.
+
+## Regler
+
+- Bare tekst og tall i svarene. Skallet bygger elementene med `textContent` (Trusted Types).
+- Ingen navn på kilder uten åpent API i svarene, med mindre de allerede vises i delen.
+- Logger har aldri søketeksten, bare delens id, status og tid.
+- Kontrakten får nytt versjonsnummer (`v2/`) hvis den endres slik at gamle svar ikke lenger passer.
+
+## Rekkefølge
+
+1. Kontrakten (dette dokumentet).
+2. Samtidig: fellespakken med toppfelt, meny og farger; skallet med landingsside, «I dag» og søk på prøvedata; delene
+   lager `meny`, `kort` og `sok`.
+3. Delene tar i bruk fellespakken: Status, så Været, så Flylogg. Flylogg går over til de felles fargene og skriften.
+4. Én side per sted og ett kart med lag fra alle delene.
+5. Flytting av lagrede valg. Om de egne adressene skal sende videre, avgjøres for seg.
