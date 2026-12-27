@@ -47,6 +47,8 @@ vises de andre. `/?demo` viser prøvedata uten innlogging.
    Konto-administrasjon. Én del om gangen.
 6. Flylogg installeres på nytt fra denne adressen (deling fra telefonen).
 
+Flyttingen av lagrede valg fra de gamle adressene står i [docs/flytting.md](docs/flytting.md).
+
 ## Ny del
 
 1. Tjenesten bruker relative adresser og har en Worker i samme Cloudflare-konto.
