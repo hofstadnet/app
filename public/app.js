@@ -42,7 +42,7 @@ async function signedIn() {
 
 // Kortet er en boks, ikke én stor lenke: tittelen, radene og knappen kan hver ha sin lenke (ingen lenker inni lenker).
 function cardEl(c, big = false) {
-  const card = el('article', `card${big ? ' hero-card' : ''}`);
+  const card = el('article', `card hn-card${big ? ' hero-card' : ''}`);
   const head = el('div', 'card-head');
   const title = el(c.href ? 'a' : 'strong', c.href ? 'card-title' : null, c.title);
   if (c.href) title.href = c.href;
@@ -67,7 +67,7 @@ function cardEl(c, big = false) {
     card.append(ul);
   }
   if (c.note) card.append(el('p', 'note', c.note));
-  if (c.action) { const a = el('a', 'btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
+  if (c.action) { const a = el('a', 'btn hn-btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
   return card;
 }
 
