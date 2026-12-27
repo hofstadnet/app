@@ -23,6 +23,8 @@ nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /fl
 - **Innlogging:** Access-appen i [infra/](infra/README.md) står foran `/<del>/api` med samme Google-innlogging. Hver
   tjeneste godtar aud-en til appen i tillegg til sin egen (`ACCESS_AUD` med flere verdier) og avgjør selv hvem som får se
   hva.
+- **Fra skallet:** forespørslene til delene har overskriften `X-HN-App`, så delene ikke sender dem videre hit igjen
+  under overgangen fra de gamle adressene (docs/flytting.md).
 - **Bare for nettleseren:** token-API, MCP og mottak fra andre tjenester (`blocked` i `src/parts.js`), og administrasjon
   og tokener i Konto (`COMMON_BLOCKED` i `src/route.js`), gir 404 her og brukes på tjenestens egen adresse. Stier med
   tomme ledd (`//`), `.`/`..` eller kodet punktum eller skråstrek slippes ikke gjennom (`canonical`).

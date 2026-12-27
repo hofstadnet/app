@@ -1,6 +1,6 @@
 # Overgangen fra de gamle adressene
 
-Plan til diskusjon med Kristoffer. Ingenting her er gjort i drift ennå, og hver del flyttes bare etter ja.
+Kristoffer sa ja 27.12.2026 kl. 18:18 («Kjør på»), og bokmerket i Flylogg kan dras på nytt. Været flyttes først.
 
 Kristoffer 27.12.2026: de gamle adressene er knapt brukt, så de kan endres fritt. Planen er derfor enkel. Det som må
 virke som før, er bokmerket i Flylogg, API og MCP med token, mottaket fra værstasjonene og innloggingen.
@@ -18,7 +18,9 @@ Tjenestene bak er de samme som i dag. Bare adressen man går til, endres.
 
 ## Slik flyttes én del
 
-1. Delens Worker får en bryter i `wrangler.jsonc` (for eksempel `APP_REDIRECT: "https://app.hofstad.net/vaeret"`).
+1. Delens Worker får en bryter i `wrangler.jsonc` (`"vars": { "APP_REDIRECT": "vaeret" }`, adressen fra `APP_ORIGINS`).
+   Forespørsler fra skallet har overskriften `X-HN-App` og sendes aldri videre. Bare sider sendes videre, ikke filer,
+   og sidene som bare brukes på egen adresse (i Været Stasjoner og kilder, Tokener og Drift), blir der.
    Når den er satt, svarer Workeren 302 med `Location` til app for alle sider. Disse stiene sendes aldri videre:
    - Været: `/api/token/`, `/api/mcp`, `/ingest/`, `/health`, `/api/admin/`, `/cdn-cgi/` og `/sw.js`
    - Flylogg: `/api/v1/`, `/api/mcp`, `/api/admin/`, `/js/bokmerke.js`, `/cdn-cgi/` og `/sw.js`
