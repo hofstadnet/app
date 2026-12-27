@@ -27,18 +27,35 @@ async function getJson(url, ms = 1500) {
   } catch { return { status: 0, body: null }; } finally { clearTimeout(t); }
 }
 
-// Innlogget når Access slipper oss gjennom til en del (også 403: innlogget, men uten tilgang til akkurat den delen)
+// 'ok' når minst én del svarer som innlogget, 'noaccess' når Access slipper oss gjennom, men ingen del gir tilgang
+// (403), og 'none' når Access sender til innloggingen.
 async function signedIn() {
-  if (demo) return true;
+  if (demo) return params.get('demo') === 'ingen' ? 'noaccess' : 'ok';
+  let denied = false;
   for (const p of parts) {
     try {
       const r = await fetch(`${p.id}/api/me`, { credentials: 'same-origin', redirect: 'manual' });
-      if (r.type !== 'opaqueredirect' && r.status !== 0 && r.status < 500) return true;
-      if (r.type === 'opaqueredirect') return false;
+      if (r.type === 'opaqueredirect') return 'none';
+      if (r.status === 403) { denied = true; continue; }
+      if (r.status !== 0 && r.status < 500) return 'ok';
     } catch { /* prøv neste */ }
   }
-  return false;
+  return denied ? 'noaccess' : 'none';
 }
+
+// Hintet hn_innlogget på hele domenet, som sso.js i delene: satt når vi er innlogget, så delene logger inn av seg selv,
+// og fjernet før utlogging. Ingenting om personen, og serveren ser aldri på det.
+function hint(on) {
+  const d = location.hostname.split('.');
+  let c = `hn_innlogget=${on ? '1' : ''}; Path=/; Max-Age=${on ? 86400 : 0}; SameSite=Lax`;
+  if (location.protocol === 'https:') c += '; Secure';
+  if (d.length >= 3) c += `; Domain=${d.slice(1).join('.')}`;
+  document.cookie = c;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+  if (a && /logout/.test(a.getAttribute('href'))) hint(false);
+}, true);
 
 // Kortet er en boks, ikke én stor lenke: tittelen, radene og knappen kan hver ha sin lenke (ingen lenker inni lenker).
 function cardEl(c, big = false) {
@@ -74,7 +91,7 @@ function cardEl(c, big = false) {
 const DEMO = {
   vaeret: { v: 1, cards: [
     { id: 'fav', title: 'Favoritter nå', priority: 80, kind: 'list', rows: [{ label: 'Prøvestart', value: '4 (6) NV', tone: 'ok' }, { label: 'Prøvetopp', value: '9 (14) N', tone: 'warn' }] },
-    { id: 'dag', title: 'Flyvær i dag', priority: 90, kind: 'status', tone: 'ok', note: 'Prøvedata: svak vind og termikk fra kl. 12.', hero: true, action: { label: 'Se varselet', href: '#varsel' } },
+    { id: 'dag', title: 'Flyvær i dag', priority: 90, kind: 'status', tone: 'ok', note: 'Prøvedata: svak vind og termikk fra kl. 12.', hero: true, action: { label: 'Se varselet', href: './' } },
   ] },
   flylogg: { v: 1, cards: [{ id: 'turer', title: 'Turene dine i år', priority: 50, kind: 'stat', value: '12', unit: 'turer', note: 'Prøvedata' }] },
   status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
@@ -156,9 +173,19 @@ async function mountTop(signed) {
 async function start() {
   try { const m = await import('./konto/shell/v1/icons.js'); if (typeof m.logo === 'function') icons = m; } catch { /* reserven */ }
   if (icons) for (const li of document.querySelectorAll('#parts [data-part]')) li.querySelector('.pi')?.replaceWith(tile(li.dataset.part));
-  const signed = await signedIn();
+  const state = await signedIn();
+  const signed = state === 'ok';
+  if (state === 'noaccess') {
+    // Uten tilgang vises ingen deler: bytteren i toppfeltet (og reservens lenker) tas bort.
+    $('landing').hidden = true;
+    $('noaccess').hidden = false;
+    await mountTop(false);
+    document.querySelectorAll('.hn-switch, [data-hn-top] .nav').forEach((n) => n.remove());
+    return;
+  }
   mountTop(signed);
   if (!signed) return;
+  if (!demo) hint(true);
   $('landing').hidden = true;
   $('today').hidden = false;
   let t;

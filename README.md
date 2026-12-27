@@ -36,7 +36,11 @@ til `/`). Etter innlogging viser `public/app.js` søk og kort fra delene etter [
 `<del>/api/produkt/v1/kort` (med `?fav=` fra `<nøkkel>.favorites` i nettleseren, høyst 20) og `<del>/api/produkt/v1/sok?q=`.
 Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, ett hero-kort, høyst 8 treff per del.
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
-vises de andre. `/?demo` viser prøvedata uten innlogging.
+vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang.
+
+Svarer alle delene 403, er man innlogget i Access uten tilgang i noen del. Da vises en forklaring med Logg ut. Når man
+er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging.
+Ukjente adresser gir `public/404.html` med lenke til forsiden.
 
 ## Toppfelt og meny
 
