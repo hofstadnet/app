@@ -36,6 +36,7 @@ Feil eller tidsavbrudd (1,5 s) betyr at delen hoppes over, aldri at skallet feil
 { "v": 1, "items": [ { "id": "turer", "label": "Turer", "href": "turer" }, { "id": "logg", "label": "Logg tur", "href": "logg", "primary": true } ] }
 ```
 
+- `icon` (valgfri) er navnet på et ikon i fellespakken (`konto/shell/v1/icons.js`).
 - `href` er relativ til delens prefiks. Høyst 8 punkter. `primary` (høyst ett) blir pluss-knappen i bunnmenyen.
 - Tom `items` betyr at brukeren ikke har tilgang til delen.
 
