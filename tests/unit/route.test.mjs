@@ -42,6 +42,12 @@ test('token-API, MCP og mottak slippes ikke gjennom skallet', async () => {
   assert.equal(blocked(wx, '/api/token/v1/stations'), true);
   assert.equal(blocked(wx, '/api/v1/stations'), false);
   assert.equal(blocked(st, '/token/v1/status'), true);
+  assert.equal(blocked(fl, '/api/admin/users'), true);
+  assert.equal(blocked(fl, '/api/tokens'), true);
+  assert.equal(blocked(wx, '/api/admin/feeds'), true);
+  assert.equal(blocked(wx, '/api/me/tokens'), true);
+  assert.equal(blocked(wx, '/api/me'), false);
+  assert.equal(blocked(st, '/api/v1/tokens/x'), true);
   assert.equal(blocked(st, '/api/v1/services'), false);
 });
 
