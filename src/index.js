@@ -3,6 +3,7 @@
 import { PARTS, ORDERED } from './parts.js';
 import { match, inner, outerLocation, blocked } from './route.js';
 import { homePage } from './home.js';
+import { kontoRoute, emptyShell, VIA } from './konto.js';
 
 const text = (status, body) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
@@ -14,6 +15,13 @@ export default {
       if (req.method !== 'GET' && req.method !== 'HEAD') return text(405, 'Bare GET');
       return homePage(env, req, ORDERED);
     }
+    // Søkefeltet i fellespakken sender til /sok?q=. Forsiden gjør søket.
+    if (url.pathname === '/sok') {
+      const q = (url.searchParams.get('q') || '').slice(0, 100);
+      return new Response(null, { status: 302, headers: { Location: q ? `/?q=${encodeURIComponent(q)}` : '/' } });
+    }
+    const k = kontoRoute(url.pathname);
+    if (k) return konto(req, env, url, k, local);
     const hit = match(url.pathname, PARTS);
     if (!hit) return env.ASSETS.fetch(req);
     // /flylogg gir /flylogg/, så relative adresser i delen peker riktig
@@ -32,3 +40,18 @@ export default {
     return out;
   },
 };
+
+// Fellespakken og Konto-svaret gjennom Været (src/konto.js)
+async function konto(req, env, url, k, local) {
+  if (k.kind === 'page') return new Response(null, { status: 302, headers: { Location: k.to } });
+  if (k.kind === 'blocked' || req.method !== 'GET') return text(404, 'Brukes på delenes egne adresser');
+  const via = PARTS.find((p) => p.id === VIA);
+  const svc = via && env[via.binding];
+  const to = inner(url, via, url.pathname, { keepHost: local });
+  if (k.kind === 'shell') {
+    if (!svc) return emptyShell(url.pathname);
+    try { const r = await svc.fetch(new Request(to, req)); return r.ok ? r : emptyShell(url.pathname); } catch { return emptyShell(url.pathname); }
+  }
+  if (!svc) return text(503, 'Konto er ikke koblet til');
+  return svc.fetch(new Request(to, req));
+}

@@ -4,7 +4,11 @@ import { cleanCards, mergeCards, mergeHits, favParam } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
-const demo = new URLSearchParams(location.search).has('demo');
+const params = new URLSearchParams(location.search);
+const demo = params.has('demo');
+// Ikonene og logoflisene fra fellespakken (konto/shell/v1/icons.js). Tom fil når Konto ikke svarer: da brukes reserven.
+let icons = null;
+const TONE_TEXT = { ok: 'I orden', warn: 'Følg med', bad: 'Ikke i orden', calm: '' };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -38,12 +42,13 @@ async function signedIn() {
 
 // Kortet er en boks, ikke én stor lenke: tittelen, radene og knappen kan hver ha sin lenke (ingen lenker inni lenker).
 function cardEl(c, big = false) {
-  const card = el('article', `card tone-${c.tone}${big ? ' hero-card' : ''}`);
+  const card = el('article', `card${big ? ' hero-card' : ''}`);
   const head = el('div', 'card-head');
   const title = el(c.href ? 'a' : 'strong', c.href ? 'card-title' : null, c.title);
   if (c.href) title.href = c.href;
-  head.append(el('span', 'card-part', parts.find((p) => p.id === c.part)?.name || c.part), title);
+  head.append(tile(c.part), el('span', 'card-part', parts.find((p) => p.id === c.part)?.name || c.part), title);
   card.append(head);
+  if (c.kind === 'status' && TONE_TEXT[c.tone]) card.append(el('span', `pill tone-${c.tone}`, TONE_TEXT[c.tone]));
   if (c.kind === 'stat') {
     const v = el('div', 'stat', c.value);
     if (c.unit) v.append(el('span', 'unit', ` ${c.unit}`));
@@ -108,13 +113,60 @@ async function search(q) {
   hits.hidden = false;
 }
 
+/** Logoflisen til en del (fellespakken), eller en tom flis når den ikke er lastet. */
+function tile(id) {
+  if (icons) { try { return icons.logo(id); } catch { /* ukjent del */ } }
+  return el('span', 'hn-logo pi-tile');
+}
+
+const DEMO_MENU = {
+  vaeret: { v: 1, items: [{ id: 'stasjoner', label: 'Stasjoner', href: '#/' }, { id: 'kart', label: 'Kart', href: '#/kart' }, { id: 'flyvaer', label: 'Flyvær', href: 'flyvaer.html' }] },
+  flylogg: { v: 1, items: [{ id: 'oversikt', label: 'Oversikt', href: '#/oversikt' }, { id: 'logg', label: 'Logg tur', href: '#/logg', primary: true }, { id: 'turer', label: 'Turer', href: '#/turer' }] },
+  status: { v: 1, items: [{ id: 'oversikt', label: 'Oversikt', href: '#/' }] },
+};
+
+/**
+ * Toppfeltet og menyen fra fellespakken. Innlogget: menyen til hver del (api/produkt/v1/meny) i sidemenyen og
+ * bunnmenyen, og søkefeltet i toppfeltet. Ellers bare toppfeltet. Svarer ikke Konto, står reserven i index.html.
+ */
+async function mountTop(signed) {
+  let mod;
+  try { mod = await import('./konto/shell/v1/shell.js'); } catch { return; }
+  if (typeof mod.mountShell !== 'function') return;
+  const top = document.querySelector('[data-hn-top]');
+  let nav = null;
+  let menus = [];
+  if (signed) {
+    menus = await Promise.all(parts.map(async (p) => ({ id: p.id, name: p.name, items: (demo ? DEMO_MENU[p.id] : (await getJson(`${p.id}/api/produkt/v1/meny`)).body)?.items || [] })));
+    nav = document.createElement('nav');
+    nav.setAttribute('data-hn-nav', '');
+    top.after(nav);
+  }
+  if (!signed) document.body.classList.add('no-nav');
+  const reserve = [...top.childNodes];
+  top.classList.remove('top');
+  try { await mod.mountShell({ app: true, parts: menus, search: signed }); } catch { /* sjekkes under */ }
+  if (!document.body.classList.contains('hn-shell')) {
+    top.classList.add('top');
+    top.replaceChildren(...reserve);
+    nav?.remove();
+  }
+}
+
 async function start() {
-  if (!(await signedIn())) return;
+  try { const m = await import('./konto/shell/v1/icons.js'); if (typeof m.logo === 'function') icons = m; } catch { /* reserven */ }
+  if (icons) for (const li of document.querySelectorAll('#parts [data-part]')) li.querySelector('.pi')?.replaceWith(tile(li.dataset.part));
+  const signed = await signedIn();
+  mountTop(signed);
+  if (!signed) return;
   $('landing').hidden = true;
   $('today').hidden = false;
   let t;
   $('q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => search(e.target.value.trim()), 250); });
   $('search').addEventListener('submit', (e) => { e.preventDefault(); search($('q').value.trim()); });
+  // Søkefeltet i toppfeltet sender hit med ?q= (via /sok)
+  const q = (params.get('q') || '').trim();
+  if (q) { $('q').value = q; search(q); }
   await loadToday();
 }
 

@@ -13,14 +13,15 @@ resource "cloudflare_zero_trust_access_policy" "login" {
   }]
 }
 
-# Access står foran /<del>/api i hver del, som på tjenestenes egne adresser. Forsiden og sidene til delene er åpne.
+# Access står foran /<del>/api i hver del, som på tjenestenes egne adresser, og foran /api/konto (Konto-svaret til
+# toppfeltet, src/konto.js). Forsiden og sidene til delene er åpne.
 # Tjenestene godtar aud-en til denne appen i tillegg til sin egen (ACCESS_AUD med flere verdier).
 resource "cloudflare_zero_trust_access_application" "site" {
   account_id                 = var.account_id
   name                       = "app"
   type                       = "self_hosted"
   domain                     = "${var.hostname}/${var.parts[0]}/api"
-  destinations               = [for p in var.parts : { type = "public", uri = "${var.hostname}/${p}/api" }]
+  destinations               = concat([for p in var.parts : { type = "public", uri = "${var.hostname}/${p}/api" }], [{ type = "public", uri = "${var.hostname}/api/konto" }])
   allowed_idps               = [var.google_idp_id]
   auto_redirect_to_identity  = true
   app_launcher_visible       = false
