@@ -37,9 +37,17 @@ Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, e
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
 vises de andre. `/?demo` viser prøvedata uten innlogging.
 
+## Toppfelt og meny
+
+Toppfeltet, sidemenyen (PC) og bunnmenyen (mobil) kommer fra fellespakken i Konto (`konto/shell/v1/`, hofstadnet/account).
+Skallet har ingen egen binding til Konto. Filene og `/api/konto/me` hentes gjennom Været (`src/konto.js`), og Access
+står foran `/api/konto` her (`infra/main.tf`). Menyen er menypunktene hver del gir i `api/produkt/v1/meny`. Søkefeltet
+i toppfeltet går til `/sok`, som sender til forsiden med `?q=`. `/konto/` sender til `/vaeret/konto/`, og resten av
+`/api/konto/` brukes bare på delenes egne adresser. Svarer ikke Konto, står det enkle toppfeltet i `public/index.html`.
+
 ## Overgang
 
-1. Felles toppfelt og meny fra fellespakken i Konto, styrt av sidene personen har tilgang til.
+1. Felles toppfelt og meny fra fellespakken i Konto, styrt av sidene personen har tilgang til (i drift).
 2. Tjenestene godtar skriving fra app.hofstad.net over bindingen. Det følsomme stoppes fortsatt her.
 3. Engangsflytting av lagrede valg fra de gamle adressene.
 4. De gamle adressene serverer en `sw.js` som avregistrerer seg selv.
