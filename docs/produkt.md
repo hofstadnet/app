@@ -36,7 +36,15 @@ Feil eller tidsavbrudd (1,5 s) betyr at delen hoppes over, aldri at skallet feil
 { "v": 1, "items": [ { "id": "turer", "label": "Turer", "href": "turer" }, { "id": "logg", "label": "Logg tur", "href": "logg", "primary": true } ] }
 ```
 
-- `href` er relativ til delens prefiks. Høyst 8 punkter. `primary` (høyst ett) blir pluss-knappen i bunnmenyen.
+- `icon` (valgfri) er navnet på et ikon i fellespakken (`konto/shell/v1/icons.js`).
+- `group` (valgfri, høyst 30 tegn) er overskriften punktet står under, som «Meg» og «Fellesskap» i Flylogg. Gruppene
+  vises i den rekkefølgen de først dukker opp, og punkter uten `group` står øverst uten overskrift. Hvert punkt bør ha
+  `icon`, så menyen ikke blir flat.
+- `href` er relativ til delens prefiks. Høyst 12 punkter. `primary` (høyst ett) blir den fremhevede knappen øverst i
+  sidemenyen og pluss-knappen i bunnmenyen. På mobil står `primary` og de tre første andre i bunnmenyen, og resten under
+  «Mer» med de samme gruppene.
+- Valg som står i menyen, gjentas ikke som faner eller knapperad på siden. Faner som bytter visning av samme innhold
+  (Liste, Kart, Begge) er greit.
 - Tom `items` betyr at brukeren ikke har tilgang til delen.
 
 ### `kort`
