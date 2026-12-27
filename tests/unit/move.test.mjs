@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMove, applyMove, b64urlEncode, PREFIXES } from '../../public/move.js';
+import { parseMove, applyMove, b64urlEncode, PREFIXES, DEST } from '../../public/move.js';
 import { PARTS } from '../../src/parts.js';
 
 const enc = (part, obj) => `#v1.${part}.${b64urlEncode(JSON.stringify(obj))}`;
 
 test('hver del kan flytte sine egne nøkler, og bare dem', () => {
-  for (const p of PARTS) assert.ok(PREFIXES[p.id]?.includes(`${p.store}.`), p.id);
+  for (const p of PARTS) {
+    assert.ok(PREFIXES[p.id]?.includes(`${p.store}.`), p.id);
+    assert.equal(DEST[p.id], `/${p.id}/`);
+  }
   const got = parseMove(enc('vaeret', { 'wx.favorites': '["1","2"]', 'flylogg.theme': 'x', 'wx.ø': 'x', 'wx.tall': 5 }));
   assert.deepEqual(got, { part: 'vaeret', entries: [['wx.favorites', '["1","2"]']] });
 });

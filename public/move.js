@@ -5,6 +5,8 @@
 
 // Nøklene hver del kan flytte: bare delens egne prefiks. Holdes lik «store» i src/parts.js (testen sjekker det).
 export const PREFIXES = { vaeret: ['wx.'], flylogg: ['flylogg.', 'flights.'], status: ['status.'] };
+// Hvor siden går etter flyttingen: faste adresser, aldri tekst fra adressefeltet.
+export const DEST = { vaeret: '/vaeret/', flylogg: '/flylogg/', status: '/status/' };
 export const MAX_BYTES = 64 * 1024;
 export const MAX_KEYS = 100;
 
