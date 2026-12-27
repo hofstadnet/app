@@ -11,7 +11,7 @@ const ICONS = {
 const icon = (name) => `<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
 
 export function partsHtml(parts) {
-  return parts.map((p) => `<li data-part="${esc(p.id)}" data-store="${esc(p.store || p.id)}" data-name="${esc(p.name)}"><a class="part" href="${esc(p.id)}/">${icon(p.icon)}<strong>${esc(p.name)}</strong><span>${esc(p.about)}</span></a></li>`).join('\n        ');
+  return parts.map((p) => `<li data-part="${esc(p.id)}" data-store="${esc(p.store || p.id)}" data-name="${esc(p.name)}"><a class="part hn-card" href="${esc(p.id)}/">${icon(p.icon)}<strong>${esc(p.name)}</strong><span>${esc(p.about)}</span></a></li>`).join('\n        ');
 }
 
 export async function homePage(env, req, parts) {

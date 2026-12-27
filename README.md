@@ -39,6 +39,8 @@ vises de andre. `/?demo` viser prøvedata uten innlogging.
 
 ## Toppfelt og meny
 
+Forsiden og kortene bruker klassene fra fellespakken (`hn-hero`, `hn-lead`, `hn-login`, `hn-features`, `hn-card`, `hn-btn`, `hn-foot`). `public/style.css` har bare det som er eget for app.
+
 Toppfeltet, sidemenyen (PC) og bunnmenyen (mobil) kommer fra fellespakken i Konto (`konto/shell/v1/`, hofstadnet/account).
 Skallet har ingen egen binding til Konto. Filene og `/api/konto/me` hentes gjennom Været (`src/konto.js`), og Access
 står foran `/api/konto` her (`infra/main.tf`). Menyen er menypunktene hver del gir i `api/produkt/v1/meny`. Søkefeltet

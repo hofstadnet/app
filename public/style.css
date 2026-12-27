@@ -28,12 +28,11 @@ main { width: min(1100px, 100%); box-sizing: border-box; margin: 0 auto; padding
 
 /* Før innlogging: stor helt med innloggingen til høyre, og delene under i hele bredden */
 .landing { display: grid; gap: clamp(24px, 4vw, 40px); }
-.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 420px); gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(24px, 5vw, 56px); border-radius: 24px; color: #C9D6E2;
-  background: radial-gradient(900px 500px at 85% -20%, #2C6B8C 0%, transparent 60%), radial-gradient(700px 420px at -10% 120%, #3E6E2A 0%, transparent 55%), #12354A; }
-.hero h1 { margin: 0; color: #fff; font: 700 clamp(30px, 4.6vw, 46px)/1.08 var(--display, 'Inter Tight', sans-serif); letter-spacing: -.02em; }
-.lead { margin: 14px 0 0; font-size: 15.5px; max-width: 46ch; color: #C9D6E2; }
-.login { padding: 36px; border-radius: 22px; background: var(--surface, #121E27); border: 1px solid var(--rule, #22323C); box-shadow: 0 24px 60px -24px rgb(0 0 0 / .55); }
-.login h2 { margin: 0 0 16px; font-size: 17px; color: var(--ink, #E8F0F4); }
+/* .hn-hero, .hn-lead, .hn-login, .hn-features og .hn-card kommer fra fellespakken (shell.css). Her står bare det som er eget. */
+.hn-hero h1 { font-weight: 700; font-family: var(--display, 'Inter Tight', sans-serif); letter-spacing: -.02em; }
+.hn-lead { color: #C9D6E2; }
+.hn-login { border: 1px solid var(--rule, #22323C); }
+.login h2 { margin: 0 0 4px; font-size: 17px; color: var(--ink, #E8F0F4); }
 .login .quiet { margin: 12px 0 0; font-size: .85rem; color: var(--text, #C2D0D8); }
 .login .quiet a { color: inherit; }
 .btn { display: inline-flex; justify-content: center; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--rule, #22323C); background: var(--surface, #121E27); color: var(--ink, #E8F0F4); font-weight: 600; text-decoration: none; }
@@ -41,8 +40,8 @@ main { width: min(1100px, 100%); box-sizing: border-box; margin: 0 auto; padding
 .login .btn { display: flex; width: 100%; }
 .sso { align-items: center; gap: 12px; min-height: 52px; font-size: 1rem; }
 .sso-ico { width: 20px; height: 20px; flex: none; }
-.parts { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 20px; border: 1px solid var(--rule, #22323C); border-radius: var(--R, 18px); background: var(--surface, #121E27); color: inherit; text-decoration: none; box-shadow: var(--shadow, none); }
+.parts { list-style: none; padding: 0; margin: 0; }
+a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; height: 100%; box-sizing: border-box; }
 .part > :first-child { grid-row: span 2; }
 .part .hn-logo { width: 44px; height: 44px; border-radius: 13px; }
 .part .hn-logo .hn-ico { width: 24px; height: 24px; }
@@ -50,7 +49,6 @@ main { width: min(1100px, 100%); box-sizing: border-box; margin: 0 auto; padding
 .part span { color: var(--soft, #8FA2AE); font-size: .92rem; }
 .part:hover, .part:focus-visible { border-color: var(--primary, #C8F238); outline: none; }
 .pi { width: 28px; height: 28px; fill: none; stroke: var(--primary, #C8F238); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .login { padding: 24px; } }
 
 /* Etter innlogging: «I dag» */
 .today { display: grid; gap: 16px; }
@@ -63,7 +61,7 @@ body.hn-shell .search { display: none; }
 .hits li a span { color: var(--soft, #8FA2AE); font-size: .9rem; }
 .hits li a:hover, .hits li a:focus-visible { background: var(--hover, rgb(255 255 255 / .1)); outline: none; }
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
-.card { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border: 1px solid var(--rule, #22323C); border-radius: var(--R, 18px); background: var(--surface, #121E27); box-shadow: var(--shadow, none); }
+.card { display: flex; flex-direction: column; gap: 10px; }
 .card-head { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .card-head > :first-child { grid-row: span 2; }
 .card-head .hn-logo, .card-head .pi-tile { width: 34px; height: 34px; border-radius: 10px; }
@@ -98,3 +96,5 @@ body.hn-shell:not(.no-nav) > footer { width: min(1100px - 2 * clamp(16px, 4vw, 4
 /* Bakgrunnen helt ned, også under bunnlinja på mobil */
 html { background: var(--bg, #0B141B); }
 body { min-height: 100dvh; }
+.landing .hn-features { margin-top: 0; }
+.foot.hn-foot { justify-content: flex-start; gap: 4px 8px; padding: 16px 0; }
