@@ -55,7 +55,7 @@ i toppfeltet går til `/sok`, som sender til forsiden med `?q=`. `/konto/` sende
    Konto-administrasjon. Én del om gangen.
 6. Flylogg installeres på nytt fra denne adressen (deling fra telefonen).
 
-Flyttingen av lagrede valg fra de gamle adressene står i [docs/flytting.md](docs/flytting.md).
+Planen for overgangen fra de gamle adressene står i [docs/flytting.md](docs/flytting.md).
 
 ## Ny del
 

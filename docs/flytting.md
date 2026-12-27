@@ -1,35 +1,43 @@
-# Flytting fra de gamle adressene
+# Overgangen fra de gamle adressene
 
-Nettleseren skiller lagringen per adresse. Valgene som er lagret på wx.hofstad.net og flights.hofstad.net, for eksempel
-favoritter, filtre og visning, finnes derfor ikke på app.hofstad.net. Uten flytting ville de forsvinne for brukerne den
-dagen de gamle adressene sender videre. Lys eller mørk visning er unntaket. Den ligger i informasjonskapselen `hn_visning`
-på hele domenet og følger med av seg selv.
+Plan til diskusjon med Kristoffer. Ingenting her er gjort i drift ennå, og hver del flyttes bare etter ja.
 
-## Slik virker det
+Kristoffer 27.12.2026: de gamle adressene er knapt brukt, så de kan endres fritt. Planen er derfor enkel. Det som må
+virke som før, er bokmerket i Flylogg, API og MCP med token, mottaket fra værstasjonene og innloggingen.
 
-1. Den gamle siden leser sine egne nøkler fra `localStorage` (Været `wx.*`, Flylogg `flylogg.*` og `flights.*`).
-2. Den går til `https://app.hofstad.net/flytt.html#v1.<del>.<data>`, der `<data>` er base64url av JSON `{nøkkel: tekst}`.
-   Teksten etter `#` sendes aldri til serveren og havner ikke i noen logg.
-3. `public/flytt.js` tar imot (`public/move.js`):
-   - bare nøkler med delens egne prefiks (`PREFIXES`, holdes lik `store` i `src/parts.js`)
-   - høyst 100 nøkler og 64 KB
-   - bare tekstverdier, og aldri over noe som alt finnes på den nye adressen
-4. Adressefeltet tømmes, og siden går videre til `/<del>/`.
+## Hva skjer med adressene
 
-En lenke laget av noen andre kan bare legge inn valg som brukeren ikke har fra før, i delens egne nøkler. Det er det
-samme brukeren kunne gjort selv i siden, og ingenting sendes til serveren.
+| Adresse | Etter overgangen |
+|---|---|
+| wx.hofstad.net | Sidene sender videre til `app.hofstad.net/vaeret/` + samme sti. API med token, MCP, mottak og helsesjekk blir. |
+| flights.hofstad.net | Sidene sender videre til `app.hofstad.net/flylogg/` + samme sti. API med token, MCP og bokmerket blir. |
+| status.hofstad.net | Blir stående som egen åpen side, så den virker når app er nede. Samme tjeneste vises under `/status/`. |
+| hofstad.net | Bloggen blir som den er. |
 
-## Rekkefølgen for hver del
+Tjenestene bak er de samme som i dag. Bare adressen man går til, endres.
 
-1. Skallet tar imot (denne siden). Ufarlig alene, fordi ingen sender ennå.
-2. Delen får en liten fil på den gamle adressen, som:
-   - sender valgene til `/flytt.html` som over
-   - avregistrerer sin gamle service worker (`navigator.serviceWorker.getRegistrations()` og så `unregister()`), og
-     tømmer sine egne mellomlagre
-   - Service workeren på den gamle adressen får samme oppførsel i neste versjon. Ellers kan den fortsette å vise den
-     gamle siden fra mellomlageret, og brukeren når aldri videresendingen.
-3. Først når det er i drift, sender den gamle adressen videre til `app.hofstad.net/<del>/`, med 302 i starten og 301
-   når det har virket en stund. API-et med token, MCP og mottak blir på de gamle adressene (beslutning 0002).
+## Slik flyttes én del
+
+1. Delens Worker får en bryter i `wrangler.jsonc` (for eksempel `APP_REDIRECT: "https://app.hofstad.net/vaeret"`).
+   Når den er satt, svarer Workeren 302 med `Location` til app for alle sider. Disse stiene sendes aldri videre:
+   - Været: `/api/token/`, `/api/mcp`, `/ingest/`, `/health`, `/api/admin/`, `/cdn-cgi/` og `/sw.js`
+   - Flylogg: `/api/v1/`, `/api/mcp`, `/api/admin/`, `/js/bokmerke.js`, `/cdn-cgi/` og `/sw.js`
+2. `/sw.js` på den gamle adressen blir en service worker som avregistrerer seg selv og tømmer sine egne mellomlagre. Ellers
+   kan en gammel service worker vise siden fra mellomlageret, og man når aldri videresendingen.
+3. Først 302. Når det har virket en stund, 301.
+4. **Tilbake:** ta bort bryteren og publiser. Ingenting annet er endret.
+
+Rekkefølge: Været først, så Flylogg sist, fordi bokmerket og appen på telefonen henger på den.
+
+## Lagrede valg
+
+Favoritter, filtre og visningsvalg ligger per adresse i nettleseren. Siden få bruker de gamle adressene, flyttes de ikke
+av seg selv. Lys eller mørk visning følger med uansett (informasjonskapselen `hn_visning` på hele domenet).
+
+Mottaket finnes likevel og kan brukes hvis noen trenger det: `https://app.hofstad.net/flytt.html#v1.<del>.<data>`, der
+`<data>` er base64url av JSON `{nøkkel: tekst}` (`public/move.js`, `public/flytt.js`). Det tar bare delens egne nøkler
+(`wx.*`, `flylogg.*`/`flights.*`), høyst 100 nøkler og 64 KB, og overskriver aldri noe som finnes. Teksten etter `#`
+sendes aldri til serveren. Prøvd i drift 27.12.
 
 ## Bokmerket i Flylogg
 
@@ -55,4 +63,7 @@ flights.hofstad.net. Slik holdes det i gang uten at bokmerket må dras på nytt:
 - Bokmerket med all koden (uten lasting) har adressen fast i seg. Det må dras på nytt, og siden sier fra om det.
 - Dette prøves med en oppdiktet kilde i nettlesertestene i flights før Flylogg sendes videre.
 
-Status flytter ingenting. status.hofstad.net blir stående som egen side, slik at den virker når appen er nede.
+## Flylogg på telefonen
+
+Flylogg installert som app (fra flights.hofstad.net) må installeres på nytt fra `app.hofstad.net/flylogg/`. Deling fra
+telefonen til Flylogg følger den nye installasjonen.
