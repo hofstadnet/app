@@ -7,6 +7,14 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 Inter,
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 800 1.35rem/1 'Inter Tight', Inter, sans-serif; letter-spacing: -.02em; }
 .logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #C8F238; }
 .logo svg { width: 20px; height: 20px; fill: #12354A; }
+.nav { display: flex; gap: 4px; margin-right: auto; margin-left: 20px; }
+.nav a { padding: 6px 10px; border-radius: 8px; color: var(--quiet); text-decoration: none; font-weight: 600; }
+.nav a:hover, .nav a:focus-visible { color: var(--fg); background: var(--card); outline: none; }
+.skip { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--card); color: var(--fg); padding: 10px 14px; border-radius: 8px; }
+.skip:focus { top: 8px; }
+.foot { max-width: 44rem; margin: 0 auto; padding: 0 20px 32px; color: var(--quiet); font-size: .85rem; }
+.foot a { color: inherit; }
+@media (max-width: 520px) { .brand span:last-child { display: none; } .nav { margin-left: 8px; } }
 .mode { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--quiet); cursor: pointer; }
 .mode .ico { width: 26px; height: 26px; padding: 4px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 [data-theme="dark"] .mode .i-moon, [data-theme="light"] .mode .i-sun { background: var(--acc); color: var(--bg); }
