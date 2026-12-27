@@ -8,7 +8,7 @@ på hele domenet og følger med av seg selv.
 ## Slik virker det
 
 1. Den gamle siden leser sine egne nøkler fra `localStorage` (Været `wx.*`, Flylogg `flylogg.*` og `flights.*`).
-2. Den går til `https://app.hofstad.net/flytt#v1.<del>.<data>`, der `<data>` er base64url av JSON `{nøkkel: tekst}`.
+2. Den går til `https://app.hofstad.net/flytt.html#v1.<del>.<data>`, der `<data>` er base64url av JSON `{nøkkel: tekst}`.
    Teksten etter `#` sendes aldri til serveren og havner ikke i noen logg.
 3. `public/flytt.js` tar imot (`public/move.js`):
    - bare nøkler med delens egne prefiks (`PREFIXES`, holdes lik `store` i `src/parts.js`)
@@ -23,7 +23,7 @@ samme brukeren kunne gjort selv i siden, og ingenting sendes til serveren.
 
 1. Skallet tar imot (denne siden). Ufarlig alene, fordi ingen sender ennå.
 2. Delen får en liten fil på den gamle adressen, som:
-   - sender valgene til `/flytt` som over
+   - sender valgene til `/flytt.html` som over
    - avregistrerer sin gamle service worker (`navigator.serviceWorker.getRegistrations()` og så `unregister()`), og
      tømmer sine egne mellomlagre
    - Service workeren på den gamle adressen får samme oppførsel i neste versjon. Ellers kan den fortsette å vise den
