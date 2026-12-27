@@ -2,9 +2,10 @@
 
 Et tynt skall som viser Flylogg, Været og Status på én adresse: forsiden lister delene, og `/flylogg/`, `/vaeret/` og
 `/status/` er de samme tjenestene som på flights.hofstad.net, wx.hofstad.net og status.hofstad.net. Skallet har ingen
-kopi av koden og ingen database. De egne adressene virker som før. Prøve, valgt av eieren 27.12.2026
-([beslutning 0001](docs/decisions/0001-tynt-skall.md)). Skallet bygges videre til ett produkt med felles meny, «I dag» og
-søk ([beslutning 0003](docs/decisions/0003-ett-produkt.md), kontrakten i [docs/produkt.md](docs/produkt.md)).
+kopi av koden og ingen database. De egne adressene virker som før. Valgt som selve produktet 27.12.2026
+([beslutning 0001](docs/decisions/0001-tynt-skall.md) og [0002](docs/decisions/0002-en-adresse-en-tillitsgrense.md)).
+Skallet bygges videre til ett produkt med felles meny, «I dag» og søk ([beslutning 0003](docs/decisions/0003-ett-produkt.md),
+kontrakten i [docs/produkt.md](docs/produkt.md)).
 
 ## Slik henger det sammen
 
@@ -26,6 +27,16 @@ nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /fl
   brukes på tjenestens egen adresse.
 - **Lagring i nettleseren:** delene deler opphav her, så nøklene har prefiks (`flylogg.`, `wx.`, `status.`), og
   service workerne gjelder bare sin sti. Valg som er lagret på de egne adressene, følger ikke med hit.
+
+## Overgang
+
+1. Felles toppfelt og meny fra fellespakken i Konto, styrt av sidene personen har tilgang til.
+2. Tjenestene godtar skriving fra app.hofstad.net over bindingen. Det følsomme stoppes fortsatt her.
+3. Engangsflytting av lagrede valg fra de gamle adressene.
+4. De gamle adressene serverer en `sw.js` som avregistrerer seg selv.
+5. flights.hofstad.net og wx.hofstad.net sender videre (301) til stien her, unntatt API og MCP med token, mottak og
+   Konto-administrasjon. Én del om gangen.
+6. Flylogg installeres på nytt fra denne adressen (deling fra telefonen).
 
 ## Ny del
 
