@@ -22,8 +22,11 @@ h1, h2 { font-family: var(--display, 'Inter Tight', Inter, sans-serif); color: v
 [data-theme="dark"] .mode .i-moon, [data-theme="light"] .mode .i-sun { background: var(--primary, #C8F238); color: var(--on-primary, #0B2433); }
 @media (max-width: 520px) { .top .nav { display: none; } .top .mode { margin-left: auto; } }
 
-main { max-width: 1100px; box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
-.foot { width: min(1100px - 2 * clamp(16px, 4vw, 40px), calc(100% - 2 * clamp(16px, 4vw, 40px))); margin: 0 auto 24px; padding: 16px 0; border-top: 1px solid var(--rule, #22323C); color: var(--text, #C2D0D8); font-size: 12.5px; }
+/* «I dag» bruker mer av bredden på store skjermer, forsiden og feilsidene er smalere */
+:root { --app-w: 1100px; }
+body:has(#today:not([hidden])) { --app-w: 1600px; }
+main { max-width: var(--app-w); box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
+.foot { width: min(var(--app-w) - 2 * clamp(16px, 4vw, 40px), calc(100% - 2 * clamp(16px, 4vw, 40px))); margin: 0 auto 24px; padding: 16px 0; border-top: 1px solid var(--rule, #22323C); color: var(--text, #C2D0D8); font-size: 12.5px; }
 .foot a { color: inherit; }
 
 /* Før innlogging: stor helt med innloggingen til høyre, og delene under i hele bredden */
@@ -65,7 +68,10 @@ a.card-title:hover, a.card-title:focus-visible { text-decoration: underline; }
 .stat { color: var(--ink, #E8F0F4); font: 800 2.2rem/1.1 var(--display, 'Inter Tight', sans-serif); }
 .unit { font-size: 1rem; font-weight: 600; color: var(--soft, #8FA2AE); }
 .rows { list-style: none; padding: 0; margin: 0; }
-.rows li > * { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; color: inherit; text-decoration: none; }
+.rows li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 5px 0; color: inherit; text-decoration: none; }
+/* Navnet kortes med … og verdien står på én linje helt til høyre, så tallene står under hverandre */
+.rows .rl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .rv { white-space: nowrap; text-align: right; }
 .rows li + li { border-top: 1px solid var(--line, #1B2932); }
 .rows a:hover .rl, .rows a:focus-visible .rl { text-decoration: underline; }
 .rows .rv { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink, #E8F0F4); }
@@ -83,7 +89,7 @@ a.card-title:hover, a.card-title:focus-visible { text-decoration: underline; }
 .empty { color: var(--soft, #8FA2AE); }
 /* Før innlogging er det ingen sidemeny, så innholdet bruker hele bredden */
 body.hn-shell.no-nav main, body.hn-shell.no-nav > footer { margin-left: auto; }
-body.hn-shell:not(.no-nav) > footer { width: min(1100px - 2 * clamp(16px, 4vw, 40px), calc(100% - var(--hn-side-w, 232px) - 2 * clamp(16px, 4vw, 40px))); margin-left: calc(var(--hn-side-w, 232px) + clamp(16px, 4vw, 40px)); }
+body.hn-shell:not(.no-nav) > footer { width: min(var(--app-w) - 2 * clamp(16px, 4vw, 40px), calc(100% - var(--hn-side-w, 232px) - 2 * clamp(16px, 4vw, 40px))); margin-left: calc(var(--hn-side-w, 232px) + clamp(16px, 4vw, 40px)); }
 @media (max-width: 860px) { body.hn-shell:not(.no-nav) > footer { width: calc(100% - 2 * clamp(16px, 4vw, 40px)); margin-left: auto; } }
 .hero-card .hn-logo { background: #C8F238; color: #12354A; }
 @media (max-width: 860px) { body.hn-shell:not(.no-nav) > footer { padding-bottom: calc(var(--hn-bottom-h, 64px) + 24px + env(safe-area-inset-bottom)); } }
