@@ -41,3 +41,33 @@ export function mergeCards(lists) {
   const hero = all.find((c) => c.hero) || null;
   return { hero, cards: all.filter((c) => c !== hero) };
 }
+
+// «Kom i gang»: stegene delene gir i kort (steps), for en ny bruker. Skallet viser dem i rekkefølgen delene står i, og
+// lagrer bare hva personen har hoppet over, i Konto hos delen (api/konto/prefs/komigang), aldri i nettleseren.
+export const SKIP_KEY = 'komigang';
+export const MAX_STEPS = 5;
+
+/** Vasker stegene fra én del: høyst 5, med tittel og relativ adresse. */
+export function cleanSteps(part, body) {
+  if (!body || body.v !== 1 || !Array.isArray(body.steps)) return [];
+  return body.steps.slice(0, MAX_STEPS).map((s) => {
+    const step = { part, id: str(s?.id, 40), title: str(s?.title, 80), label: str(s?.label, 40) || 'Åpne', note: str(s?.note, 160), href: safeHref(part, s?.href), done: s?.done === true };
+    return step.id && /^[a-z0-9][a-z0-9-]{0,39}$/.test(step.id) && step.title && step.href ? step : null;
+  }).filter(Boolean);
+}
+
+/** Lista over hoppet over fra Konto ({ v: [...] }): gyldige id-er, høyst 20. */
+export function skipList(pref) {
+  const v = pref?.v;
+  return Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(x)))].slice(0, 20) : [];
+}
+
+/**
+ * Stegene som skal vises: alt fra delene i rekkefølge, uten dem personen har hoppet over. null når alt er gjort eller
+ * hoppet over, så «Kom i gang» blir borte. skipped: Map del → Set med id-er.
+ */
+export function pendingSteps(lists, skipped = new Map()) {
+  const all = lists.flat().filter((s) => !skipped.get(s.part)?.has(s.id));
+  if (!all.some((s) => !s.done)) return null;
+  return { steps: all, done: all.filter((s) => s.done).length, total: all.length };
+}

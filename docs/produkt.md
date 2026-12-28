@@ -69,6 +69,23 @@ bruker den ikke.
 - Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) kan bli toppfeltet i «I dag», med `action`
   (`label`, `href`).
 
+#### `steps`: «Kom i gang»
+
+`kort` kan også ha `steps` (høyst 5), stegene en ny bruker bør gjøre i delen. Skallet viser dem øverst på «I dag» under
+«Kom i gang», i rekkefølgen delene står i (`order`), med fremdrift og bare neste steg fremhevet.
+
+```json
+{ "v": 1, "cards": [], "steps": [ { "id": "omrade", "title": "Velg området du flyr i", "label": "Velg område", "href": "flyvaer", "done": false, "note": "…" } ] }
+```
+
+- Delen avgjør selv når et steg er gjort (`done`), ut fra det den alt lagrer. Ingen nye lagre for det samme.
+- Steg kommer bare fra delene personen har, så en som bare har Været, får bare Værets steg.
+- Hopp over lagrer skallet i Konto hos delen (`PUT <del>/api/konto/prefs/komigang` med `{ "v": ["id", …] }`), så valget
+  følger personen og aldri ligger i nettleseren. «Skjul alt» hopper over resten. Når alt er gjort eller hoppet over,
+  blir «Kom i gang» borte. Feiler lagringen, står steget igjen med en melding.
+- Kortene hentes uten mellomlager (`cache: no-cache`), så et steg man nettopp har gjort, er ferdig når man kommer tilbake.
+- I dag: Været (`omrade`, `favoritter`) og Flylogg (`synlighet`, `forste-tur`, `klubb`). `/?demo=ny` viser en ny pilot.
+
 ### `sok?q=`
 
 ```json

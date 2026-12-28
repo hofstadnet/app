@@ -1,7 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
 // (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
 // Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
-import { cleanCards, mergeCards } from './today.js';
+import { cleanCards, mergeCards, cleanSteps, skipList, pendingSteps, SKIP_KEY } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -18,11 +18,11 @@ function el(tag, cls, text) {
   return e;
 }
 
-async function getJson(url, ms = 1500) {
+async function getJson(url, ms = 1500, cache = 'default') {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { credentials: 'same-origin', redirect: 'manual', signal: ctl.signal, headers: { Accept: 'application/json' } });
+    const r = await fetch(url, { credentials: 'same-origin', redirect: 'manual', cache, signal: ctl.signal, headers: { Accept: 'application/json' } });
     if (r.type === 'opaqueredirect' || !r.ok) return { status: r.status || 0, body: null };
     return { status: r.status, body: await r.json() };
   } catch { return { status: 0, body: null }; } finally { clearTimeout(t); }
@@ -103,6 +103,21 @@ const DEMO = {
     { id: 'dag', title: 'Flyvær i dag', priority: 90, kind: 'status', tone: 'ok', note: 'Prøvedata: svak vind og termikk fra kl. 12.', hero: true, action: { label: 'Se varselet', href: './' } },
   ] },
   flylogg: { v: 1, cards: [{ id: 'turer', title: 'Turene dine i år', priority: 50, kind: 'stat', value: '12', unit: 'turer', note: 'Prøvedata' }] },
+  // ?demo=ny: en helt ny pilot, med «Kom i gang»
+  ny: {
+    vaeret: { v: 1, cards: [{ id: 'favoritter', title: 'Favoritter nå', priority: 40, kind: 'status', tone: 'calm', href: '#/liste', note: 'Ingen favoritter ennå. Trykk på stjerna ved en stasjon i Været, så kommer vinden der hit.' }],
+      steps: [
+        { id: 'omrade', title: 'Velg området du flyr i', label: 'Velg område', href: 'flyvaer', done: false, note: 'Flyvær viser startstedene der, så du slipper hele landet.' },
+        { id: 'favoritter', title: 'Legg til favorittstasjoner', label: 'Finn stasjoner', href: '#/liste', done: false, note: 'Trykk på stjerna ved stasjonene du bruker, så ser du vinden der på I dag.' },
+      ] },
+    flylogg: { v: 1, cards: [{ id: 'mine-turer', title: 'Mine siste turer', priority: 30, kind: 'status', tone: 'calm', note: 'Ingen turer ennå. Logg den første.', href: '#/logg' }],
+      steps: [
+        { id: 'synlighet', title: 'Velg hvem som ser turene dine', label: 'Velg synlighet', href: '#/innstillinger', done: false, note: 'Nye turer vises for alle som er logget inn i Flylogg til du velger noe annet. Notater vises aldri til andre.' },
+        { id: 'forste-tur', title: 'Logg eller importer den første turen', label: 'Logg tur', href: '#/logg', done: false, note: 'Last opp spor fra appen eller instrumentet, eller før inn en tur uten spor.' },
+        { id: 'klubb', title: 'Bli med i klubben', label: 'Be om å bli med', href: '#/klubb', done: false, note: 'Da ser du klubbens turer og topplister.' },
+      ] },
+    status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
+  },
   status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
 };
 
@@ -110,16 +125,106 @@ const DEMO = {
 let mine = parts;
 
 const EMPTY = 'Ingen kort ennå. Delene får kort etter hvert. Til da finner du alt i menyen.';
+const demoBody = (id) => (params.get('demo') === 'ny' ? DEMO.ny[id] : DEMO[id]);
+
+// ---------- Kom i gang ----------
+// Stegene kommer fra delene (steps i kort), og delen avgjør selv når et steg er gjort ut fra det den alt lagrer. Skallet
+// husker bare hva personen har hoppet over, i Konto hos hver del (api/konto/prefs/komigang), så valget følger personen
+// og aldri ligger i nettleseren. Alt gjort eller hoppet over: «Kom i gang» blir borte.
+let startLists = [];
+const skipped = new Map();
+const demoSkip = new Map();
+
+async function loadSkipped(parts) {
+  await Promise.all(parts.map(async (id) => {
+    if (demo) { skipped.set(id, new Set(demoSkip.get(id) || [])); return; }
+    const { body } = await getJson(`${id}/api/konto/prefs`, 1500, 'no-store');
+    skipped.set(id, new Set(skipList(body?.prefs?.[SKIP_KEY])));
+  }));
+}
+
+async function saveSkipped(id) {
+  const v = [...(skipped.get(id) || [])];
+  if (demo) { demoSkip.set(id, v); return true; }
+  try {
+    const r = await fetch(`${id}/api/konto/prefs/${SKIP_KEY}`, { method: 'PUT', credentials: 'same-origin', redirect: 'manual', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ v }) });
+    return r.ok;
+  } catch { return false; }
+}
+
+async function skip(steps) {
+  const parts = new Set(steps.map((s) => s.part));
+  const before = new Map([...parts].map((id) => [id, new Set(skipped.get(id) || [])]));
+  for (const s of steps) { if (!skipped.has(s.part)) skipped.set(s.part, new Set()); skipped.get(s.part).add(s.id); }
+  renderStart();
+  const ok = (await Promise.all([...parts].map((id) => saveSkipped(id)))).every(Boolean);
+  if (!ok) {
+    for (const [id, set] of before) skipped.set(id, set);
+    renderStart('Fikk ikke lagret valget nå. Prøv igjen om litt.');
+  }
+}
+
+function renderStart(error = '') {
+  const box = $('start');
+  const p = pendingSteps(startLists, skipped);
+  if (!p) { box.hidden = true; box.replaceChildren(); return; }
+  const head = el('div', 'start-head');
+  const txt = el('div');
+  txt.append(el('h2', null, 'Kom i gang'), el('p', 'start-sub', `${p.done} av ${p.total} klart. Hvert steg kan hoppes over.`));
+  const hide = el('button', 'linkbtn', 'Skjul alt');
+  hide.type = 'button';
+  hide.addEventListener('click', () => skip(p.steps.filter((s) => !s.done)));
+  head.append(txt, hide);
+  const bar = el('progress', 'start-bar');
+  bar.max = p.total; bar.value = p.done;
+  bar.setAttribute('aria-label', `${p.done} av ${p.total} steg klart`);
+  const ol = el('ol', 'steps');
+  // Bare neste steg har den fremhevede knappen, så det er tydelig hva som kommer først
+  const next = p.steps.find((s) => !s.done);
+  p.steps.forEach((s, i) => {
+    const li = el('li', `step${s.done ? ' done' : ''}`);
+    const mark = el('span', 'step-mark', s.done ? '✓' : String(i + 1));
+    mark.setAttribute('aria-hidden', 'true');
+    const body = el('div', 'step-body');
+    const t = el('strong', 'step-title', s.title);
+    const meta = el('span', 'step-part');
+    meta.append(tile(s.part), el('span', null, parts.find((x) => x.id === s.part)?.name || s.part));
+    body.append(meta, t);
+    if (s.done) body.append(el('span', 'sr', ' (klart)'));
+    else if (s.note) body.append(el('p', 'step-note', s.note));
+    li.append(mark, body);
+    if (!s.done) {
+      const act = el('div', 'step-act');
+      const go = el('a', `btn hn-btn sm${s === next ? ' primary' : ''}`, s.label);
+      go.href = s.href;
+      const later = el('button', 'linkbtn', 'Hopp over');
+      later.type = 'button';
+      later.setAttribute('aria-label', `Hopp over: ${s.title}`);
+      later.addEventListener('click', () => skip([s]));
+      act.append(go, later);
+      li.append(act);
+    }
+    ol.append(li);
+  });
+  box.replaceChildren(head, bar, ol, ...(error ? [el('p', 'start-err', error)] : []));
+  box.hidden = false;
+}
+
 async function loadToday() {
   const failed = [];
-  const lists = await Promise.all(mine.map(async (p) => {
-    if (demo) return cleanCards(p.id, DEMO[p.id]);
+  const steps = [];
+  const lists = await Promise.all(mine.map(async (p, i) => {
     // Favorittene og valgene henter delen selv fra Konto for den som er logget inn, aldri fra nettleseren her: på en
-    // delt PC kan det som ligger der, være en annen pilot sitt.
-    const { body } = await getJson(`${p.id}/api/produkt/v1/kort`);
+    // delt PC kan det som ligger der, være en annen pilot sitt. Uten mellomlager, så et steg som nettopp er gjort, er
+    // borte når man kommer tilbake.
+    const body = demo ? demoBody(p.id) : (await getJson(`${p.id}/api/produkt/v1/kort`, 1500, 'no-cache')).body;
     if (!body) failed.push(p.name || p.id);
+    steps[i] = cleanSteps(p.id, body);
     return cleanCards(p.id, body);
   }));
+  startLists = steps;
+  const open = [...new Set(steps.flat().filter((s) => !s.done).map((s) => s.part))];
+  if (open.length) { await loadSkipped(open); renderStart(); } else renderStart();
   const { hero, cards } = mergeCards(lists);
   $('hero').replaceChildren(...(hero ? [cardEl(hero, true)] : []));
   $('cards').replaceChildren(...cards.map((c) => cardEl(c)));

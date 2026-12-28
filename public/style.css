@@ -111,3 +111,34 @@ body { min-height: 100dvh; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]),
   select, textarea { font-size: max(16px, 1em) !important; }
 }
+
+/* «Kom i gang» øverst på «I dag» for en ny bruker: stegene fra delene, nummerert, med fremdrift */
+.start { display: grid; gap: 14px; padding: clamp(18px, 2.6vw, 28px); }
+.start-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.start h2 { margin: 0; color: var(--ink, #E8F0F4); font: 700 clamp(1.25rem, 2vw, 1.5rem)/1.2 var(--display, 'Inter Tight', sans-serif); }
+.start-sub { margin: 4px 0 0; color: var(--soft, #8FA2AE); font-size: .92rem; }
+.linkbtn { background: none; border: 0; padding: 6px 2px; color: var(--soft, #8FA2AE); font: inherit; font-size: .88rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.linkbtn:hover, .linkbtn:focus-visible { color: var(--ink, #E8F0F4); outline: none; }
+.start-bar { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 999px; overflow: hidden; background: var(--line, #1B2932); }
+.start-bar::-webkit-progress-bar { background: var(--line, #1B2932); border-radius: 999px; }
+.start-bar::-webkit-progress-value { background: var(--lime, #C8F238); border-radius: 999px; }
+.start-bar::-moz-progress-bar { background: var(--lime, #C8F238); border-radius: 999px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 0; }
+.step + .step { border-top: 1px solid var(--line, #1B2932); }
+.step-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--rule, #22323C); color: var(--ink, #E8F0F4); font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.step.done .step-mark { background: var(--lime, #C8F238); border-color: transparent; color: var(--marine, #12354A); }
+.step-body { display: grid; gap: 2px; min-width: 0; }
+.step-part { display: inline-flex; align-items: center; gap: 6px; color: var(--soft, #8FA2AE); font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; }
+.step-part .hn-logo, .step-part .pi-tile { width: 18px; height: 18px; border-radius: 5px; }
+.step-part .hn-logo .hn-ico { width: 12px; height: 12px; }
+.step-title { color: var(--ink, #E8F0F4); font: 650 1rem/1.3 var(--display, 'Inter Tight', sans-serif); }
+.step.done .step-title { color: var(--soft, #8FA2AE); font-weight: 500; }
+.step-note { margin: 2px 0 0; color: var(--soft, #8FA2AE); font-size: .9rem; }
+.step-act { display: flex; align-items: center; gap: 12px; }
+.step-act .hn-btn { min-height: 38px; white-space: nowrap; }
+.start-err { margin: 0; color: var(--bad, #FF8F85); font-size: .9rem; }
+@media (max-width: 640px) {
+  .step { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .step-act { grid-column: 2; margin-top: 6px; }
+}

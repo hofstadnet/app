@@ -38,7 +38,7 @@ til `/`). Etter innlogging viser `public/app.js` kort fra delene etter [produktk
 `<del>/api/produkt/v1/kort` (delen henter favorittene selv fra Konto, ingenting fra nettleseren) og søket i Felles (fellespakken, `konto/shell/v1/search.js`) bruker `<del>/api/produkt/v1/sok?q=`.
 Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, ett hero-kort, høyst 8 treff per del.
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
-vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang.
+vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang, og `/?demo=ny` en ny pilot med «Kom i gang» (docs/produkt.md).
 
 Hvem man er, kommer fra `api/konto/me`, det samme svaret som toppfeltet bruker. Skallet spør delene etter tur (Været
 først) og bruker første ja, så en som bare har Flylogg, er innlogget her også. Forsiden har fire tilstander: innlogget
