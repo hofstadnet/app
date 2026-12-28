@@ -20,7 +20,8 @@ h1, h2 { font-family: var(--display, 'Inter Tight', Inter, sans-serif); color: v
 .mode { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--rule, #22323C); border-radius: 999px; background: var(--surface-2, #17242E); color: var(--soft, #8FA2AE); cursor: pointer; }
 .mode .ico { width: 26px; height: 26px; padding: 4px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 [data-theme="dark"] .mode .i-moon, [data-theme="light"] .mode .i-sun { background: var(--primary, #C8F238); color: var(--on-primary, #0B2433); }
-@media (max-width: 520px) { .top .nav { display: none; } .top .mode { margin-left: auto; } }
+/* Reservemenyen når fellespakken ikke svarer: på smal skjerm på egen linje under merket, aldri skjult */
+@media (max-width: 520px) { .top { flex-wrap: wrap; } .top .mode { margin-left: auto; } .top .nav { order: 3; flex-basis: 100%; margin-right: 0; overflow-x: auto; } }
 
 /* «I dag» bruker mer av bredden på store skjermer, forsiden og feilsidene er smalere */
 :root { --app-w: 1100px; }

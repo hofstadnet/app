@@ -12,15 +12,6 @@ export function safeHref(part, href) {
   return `${part}/${h}`;
 }
 
-/** Favorittene til en del fra localStorage-verdien (JSON-liste), høyst 20, bare enkle id-er. */
-export function favParam(raw) {
-  try {
-    const list = JSON.parse(raw || '[]');
-    if (!Array.isArray(list)) return '';
-    return list.map((x) => String(x)).filter((x) => /^[\w.:-]{1,64}$/.test(x)).slice(0, 20).join(',');
-  } catch { return ''; }
-}
-
 /** Vasker kortene fra én del: høyst 3, kjente typer, tekst og tall. */
 export function cleanCards(part, body) {
   if (!body || body.v !== 1 || !Array.isArray(body.cards)) return [];

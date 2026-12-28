@@ -35,7 +35,7 @@ nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /fl
 
 Før innlogging viser forsiden delene og «Logg inn med Google» (`/<første del>/api/login?forsiden=1`, som sender tilbake
 til `/`). Etter innlogging viser `public/app.js` kort fra delene etter [produktkontrakten](docs/produkt.md):
-`<del>/api/produkt/v1/kort` (med `?fav=` fra `<nøkkel>.favorites` i nettleseren, høyst 20) og søket i Felles (fellespakken, `konto/shell/v1/search.js`) bruker `<del>/api/produkt/v1/sok?q=`.
+`<del>/api/produkt/v1/kort` (delen henter favorittene selv fra Konto, ingenting fra nettleseren) og søket i Felles (fellespakken, `konto/shell/v1/search.js`) bruker `<del>/api/produkt/v1/sok?q=`.
 Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, ett hero-kort, høyst 8 treff per del.
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
 vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang.
@@ -44,7 +44,8 @@ Hvem man er, kommer fra `api/konto/me`, det samme svaret som toppfeltet bruker. 
 først) og bruker første ja, så en som bare har Flylogg, er innlogget her også. Forsiden har fire tilstander: innlogget
 (kort og søk bare fra delene personen har, `sites` i svaret), ikke innlogget (401 eller sendt til innloggingen),
 innlogget uten tilgang (403 fra alle delene, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
-«Prøv igjen»). `/?demo=feil` viser den siste. Når man
+«Prøv igjen»; også når én del feiler og resten sier 403, for det kan være delen personen har). Svarer ikke en del med
+kort, står det hvilken, ikke «Ingen kort ennå». Uten fellespakken står reservemenyen på egen linje på smal skjerm. `/?demo=feil` viser den siste. Når man
 er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. Står hintet, skjuler `public/hint.js` (i `<head>`, før første bilde) landingssiden med
 innloggingen til svaret er kommet, og menyen tegnes med en gang, så et bytte til forsiden ikke viser innloggingen først.
 Er man ikke innlogget likevel, kommer landingssiden når svaret er der (eller etter 6 sekunder). «Logg ut» rydder også lokale data om brukeren som delene har meldt fra om (`local.js` i fellespakken), før Access logger ut.

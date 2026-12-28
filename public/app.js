@@ -1,7 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
 // (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
 // Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
-import { cleanCards, mergeCards, favParam } from './today.js';
+import { cleanCards, mergeCards } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -109,18 +109,26 @@ const DEMO = {
 // Delene personen har (me.sites fra Konto). Kortene hentes bare fra dem.
 let mine = parts;
 
+const EMPTY = 'Ingen kort ennå. Delene får kort etter hvert. Til da finner du alt i menyen.';
 async function loadToday() {
+  const failed = [];
   const lists = await Promise.all(mine.map(async (p) => {
     if (demo) return cleanCards(p.id, DEMO[p.id]);
-    let fav = '';
-    try { fav = favParam(localStorage.getItem(`${p.store}.favorites`)); } catch { /* ingen lagring */ }
-    const { body } = await getJson(`${p.id}/api/produkt/v1/kort${fav ? `?fav=${encodeURIComponent(fav)}` : ''}`);
+    // Favorittene og valgene henter delen selv fra Konto for den som er logget inn, aldri fra nettleseren her: på en
+    // delt PC kan det som ligger der, være en annen pilot sitt.
+    const { body } = await getJson(`${p.id}/api/produkt/v1/kort`);
+    if (!body) failed.push(p.name || p.id);
     return cleanCards(p.id, body);
   }));
   const { hero, cards } = mergeCards(lists);
   $('hero').replaceChildren(...(hero ? [cardEl(hero, true)] : []));
   $('cards').replaceChildren(...cards.map((c) => cardEl(c)));
-  $('empty').hidden = Boolean(hero || cards.length);
+  // En del som ikke svarte, er ikke det samme som ingen kort: si hvilke som mangler
+  const any = Boolean(hero || cards.length);
+  $('empty').textContent = failed.length
+    ? `Fikk ikke hentet kortene fra ${failed.join(' og ')} nå. Prøv igjen om litt${any ? '' : ', eller bruk menyen'}.`
+    : EMPTY;
+  $('empty').hidden = any && !failed.length;
 }
 
 /** Logoflisen til en del (fellespakken), eller en tom flis når den ikke er lastet. */

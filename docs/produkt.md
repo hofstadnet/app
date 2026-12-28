@@ -61,9 +61,9 @@ bruker den ikke.
 
 - `kind`: `list` (høyst 5 `rows`), `stat` (`value`, `unit`, `note`) eller `status` (`tone`, `note`).
 - En rad i `list` kan ha `href` (relativ til delens prefiks), så raden åpner det den viser.
-- Favoritter som bare ligger i nettleseren: skallet leser `<nøkkel>.favorites` (for eksempel `wx.favorites`, en
-  JSON-liste med id-er) fra samme opphav og sender dem som `?fav=id1,id2` (høyst 20). Uten `fav` gir delen et rolig
-  kort som forklarer hvordan man legger til favoritter.
+- Skallet sender ingenting fra nettleseren med kortene. Favoritter og andre valg henter delen selv for den som er
+  logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
+  delen et rolig kort som forklarer hvordan man legger dem til.
 - `tone`: `ok`, `warn`, `bad` eller `calm`. Skallet velger fargene.
 - `priority` 0–100 avgjør rekkefølgen i «I dag». Høyst 3 kort per del.
 - Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) kan bli toppfeltet i «I dag», med `action`
