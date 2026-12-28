@@ -1,7 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
 // (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
 // Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
-import { cleanCards, mergeCards, favParam } from './today.js';
+import { cleanCards, mergeCards } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -112,9 +112,9 @@ let mine = parts;
 async function loadToday() {
   const lists = await Promise.all(mine.map(async (p) => {
     if (demo) return cleanCards(p.id, DEMO[p.id]);
-    let fav = '';
-    try { fav = favParam(localStorage.getItem(`${p.store}.favorites`)); } catch { /* ingen lagring */ }
-    const { body } = await getJson(`${p.id}/api/produkt/v1/kort${fav ? `?fav=${encodeURIComponent(fav)}` : ''}`);
+    // Favorittene og valgene henter delen selv fra Konto for den som er logget inn, aldri fra nettleseren her: på en
+    // delt PC kan det som ligger der, være en annen pilot sitt.
+    const { body } = await getJson(`${p.id}/api/produkt/v1/kort`);
     return cleanCards(p.id, body);
   }));
   const { hero, cards } = mergeCards(lists);

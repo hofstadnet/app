@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { safeHref, favParam, cleanCards, mergeCards } from '../../public/today.js';
+import { safeHref, cleanCards, mergeCards } from '../../public/today.js';
 
 test('lenker fra delene holdes inne i delen', () => {
   assert.equal(safeHref('vaeret', 'stasjon/12'), 'vaeret/stasjon/12');
@@ -8,13 +8,6 @@ test('lenker fra delene holdes inne i delen', () => {
   for (const bad of ['https://example.invalid/', '//example.invalid', '/flylogg/', 'javascript:alert(1)', '../flylogg/', 'a/../../b', '\\\\x']) {
     assert.equal(safeHref('vaeret', bad), '', bad);
   }
-});
-
-test('favoritter: JSON-liste, enkle id-er, høyst 20', () => {
-  assert.equal(favParam('["a1","b-2",3]'), 'a1,b-2,3');
-  assert.equal(favParam('["a,b","<x>"]'), '');
-  assert.equal(favParam('ikke json'), '');
-  assert.equal(favParam(JSON.stringify(Array.from({ length: 30 }, (_, i) => `s${i}`))).split(',').length, 20);
 });
 
 test('kort vaskes: kjente typer, høyst 3, tekst og tall', () => {
