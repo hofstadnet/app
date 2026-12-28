@@ -45,7 +45,9 @@ først) og bruker første ja, så en som bare har Flylogg, er innlogget her ogs�
 (kort og søk bare fra delene personen har, `sites` i svaret), ikke innlogget (401 eller sendt til innloggingen),
 innlogget uten tilgang (403 fra alle delene, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
 «Prøv igjen»). `/?demo=feil` viser den siste. Når man
-er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. «Logg ut» rydder også lokale data om brukeren som delene har meldt fra om (`local.js` i fellespakken), før Access logger ut.
+er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. Står hintet, skjuler `public/hint.js` (i `<head>`, før første bilde) landingssiden med
+innloggingen til svaret er kommet, og menyen tegnes med en gang, så et bytte til forsiden ikke viser innloggingen først.
+Er man ikke innlogget likevel, kommer landingssiden når svaret er der (eller etter 6 sekunder). «Logg ut» rydder også lokale data om brukeren som delene har meldt fra om (`local.js` i fellespakken), før Access logger ut.
 Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om. Siden får samme toppfelt fra fellespakken som forsiden uten innlogging (`public/nf.js`).
 
 ## Toppfelt og meny
