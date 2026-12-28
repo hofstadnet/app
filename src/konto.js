@@ -22,11 +22,12 @@ export const VIA = 'vaeret';
 export const viaOrder = (parts) => [...parts].sort((a, b) => (a.id === VIA ? -1 : b.id === VIA ? 1 : 0));
 
 /**
- * Svaret skallet gir når ingen del sa ja. 403 når minst én del sa at personen ikke har den (innlogget uten tilgang),
- * 401 når en del sa at man ikke er innlogget, ellers 503 (ingen svarte, eller bare med feil).
+ * Svaret skallet gir når ingen del sa ja. 403 bare når alle delene svarte, og minst én sa at personen ikke har den
+ * (innlogget uten tilgang): feilet en del, kan det være den personen har, og da er svaret ukjent (503). 401 når en
+ * del sa at man ikke er innlogget (samme innlogging for alle delene), ellers 503.
  */
 export function meStatus(statuses) {
-  if (statuses.includes(403)) return 403;
+  if (statuses.includes(403) && statuses.every((s) => s === 403 || s === 401)) return 403;
   if (statuses.includes(401)) return 401;
   return 503;
 }

@@ -63,8 +63,13 @@ test('hvem man er: 403 uten tilgang noe sted, 401 uten innlogging, 503 når inge
   // Været nede: Flylogg svarer likevel
   const down = { WX: { fetch: async () => { throw new Error('nede'); } }, FLIGHTS: part(200, seen, 'flights'), ASSETS: { fetch: async () => new Response('a') } };
   assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), down)).status, 200);
-  assert.equal(meStatus([0, 403, 401]), 403);
+  assert.equal(meStatus([403, 401]), 403);
   assert.equal(meStatus([0, 429]), 503);
+  // En del med feil kan være den personen har: ukjent, ikke «Ingen tilgang»
+  assert.equal(meStatus([403, 503, 403]), 503);
+  assert.equal(meStatus([403, 0]), 503);
+  assert.equal(meStatus([401, 503]), 401);
+  assert.equal(meStatus([]), 503);
   // Uten ja noe sted vises Konto-siden under Været, som selv sier hva som mangler
   const k = await worker.fetch(new Request('https://app.example.invalid/api/konto/side'), all(401));
   assert.equal(k.headers.get('Location'), '/vaeret/konto/');
