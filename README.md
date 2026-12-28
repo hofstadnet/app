@@ -40,7 +40,11 @@ Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, e
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
 vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang.
 
-Svarer alle delene 403, er man innlogget i Access uten tilgang i noen del. Da vises en forklaring med Logg ut. Når man
+Hvem man er, kommer fra `api/konto/me`, det samme svaret som toppfeltet bruker. Skallet spør delene etter tur (Været
+først) og bruker første ja, så en som bare har Flylogg, er innlogget her også. Forsiden har fire tilstander: innlogget
+(kort og søk bare fra delene personen har, `sites` i svaret), ikke innlogget (401 eller sendt til innloggingen),
+innlogget uten tilgang (403 fra alle delene, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
+«Prøv igjen»). `/?demo=feil` viser den siste. Når man
 er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. «Logg ut» rydder også lokale data om brukeren som delene har meldt fra om (`local.js` i fellespakken), før Access logger ut.
 Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om. Siden får samme toppfelt fra fellespakken som forsiden uten innlogging (`public/nf.js`).
 
@@ -49,10 +53,13 @@ Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del
 Forsiden og kortene bruker klassene fra fellespakken (`hn-hero`, `hn-lead`, `hn-login`, `hn-features`, `hn-card`, `hn-btn`, `hn-foot`). `public/style.css` har bare det som er eget for app.
 
 Toppfeltet, sidemenyen (PC) og bunnmenyen (mobil) kommer fra fellespakken i Konto (`konto/shell/v1/`, hofstadnet/account).
-Skallet har ingen egen binding til Konto. Filene og `/api/konto/me` hentes gjennom Været (`src/konto.js`), og Access
-står foran `/api/konto` her (`infra/main.tf`). Menyen er menypunktene hver del gir i `api/produkt/v1/meny`. Søkefeltet
-i toppfeltet går til `/sok`, som sender til forsiden med `?q=`. `/konto/` sender til `/vaeret/konto/`, og resten av
-`/api/konto/` brukes bare på delenes egne adresser. Svarer ikke Konto, står det enkle toppfeltet i `public/index.html`.
+Skallet har ingen egen binding til Konto. Filene og `/api/konto/me` hentes gjennom delene (`src/konto.js`): Været
+først, så de andre, og første ja gjelder. Access står foran `/api/konto` her (`infra/main.tf`), og Konto sjekker
+JWT-en selv. På forsiden har menyen «Felles» og delene, og skallet henter ingen menyer der. Under `/<del>/` bruker delen
+sin egen meny (`api/produkt/v1/meny`). Søkefeltet i toppfeltet går til `/sok`, som sender til forsiden med `?q=`, og
+«Logg inn» går til `/api/login`, som sender samme vei som knappen på forsiden. `/konto/` sender via `/api/konto/side`
+(bak Access) til Konto-siden under første del personen har, og resten av `/api/konto/` brukes bare på delenes egne
+adresser. Svarer ikke Konto, står det enkle toppfeltet i `public/index.html`.
 
 ## Overgang
 

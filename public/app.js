@@ -27,20 +27,22 @@ async function getJson(url, ms = 1500) {
   } catch { return { status: 0, body: null }; } finally { clearTimeout(t); }
 }
 
-// 'ok' når minst én del svarer som innlogget, 'noaccess' når Access slipper oss gjennom, men ingen del gir tilgang
-// (403), og 'none' når Access sender til innloggingen.
-async function signedIn() {
-  if (demo) return params.get('demo') === 'ingen' ? 'noaccess' : 'ok';
-  let denied = false;
-  for (const p of parts) {
-    try {
-      const r = await fetch(`${p.id}/api/me`, { credentials: 'same-origin', redirect: 'manual' });
-      if (r.type === 'opaqueredirect') return 'none';
-      if (r.status === 403) { denied = true; continue; }
-      if (r.status !== 0 && r.status < 500) return 'ok';
-    } catch { /* prøv neste */ }
-  }
-  return denied ? 'noaccess' : 'none';
+// Hvem man er, fra Konto gjennom skallet (api/konto/me, src/konto.js), samme svar som toppfeltet bruker:
+// 'ok' med me når Konto kjenner personen, 'noaccess' når Access slipper oss gjennom, men ingen del gir tilgang (403),
+// 'none' når Access sender til innloggingen eller man ikke er logget inn (401), og 'error' ved alt annet (for mange
+// kall, feil, tidsavbrudd): da er innloggingen ukjent, og siden sier det i stedet for å be om innlogging.
+async function whoAmI() {
+  if (demo) return params.get('demo') === 'ingen' ? { state: 'noaccess' } : params.get('demo') === 'feil' ? { state: 'error' } : { state: 'ok', me: { sites: parts.map((p) => p.id) } };
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch('api/konto/me', { credentials: 'same-origin', redirect: 'manual', signal: ctl.signal, headers: { Accept: 'application/json' } });
+    if (r.type === 'opaqueredirect' || r.status === 401) return { state: 'none' };
+    if (r.status === 403) return { state: 'noaccess' };
+    if (!r.ok) return { state: 'error' };
+    const me = await r.json();
+    return me?.ok ? { state: 'ok', me } : { state: 'error' };
+  } catch { return { state: 'error' }; } finally { clearTimeout(t); }
 }
 
 // Hintet hn_innlogget på hele domenet, som sso.js i delene: satt når vi er innlogget, så delene logger inn av seg selv,
@@ -103,8 +105,11 @@ const DEMO = {
   status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
 };
 
+// Delene personen har (me.sites fra Konto). Kort og søk hentes bare fra dem.
+let mine = parts;
+
 async function loadToday() {
-  const lists = await Promise.all(parts.map(async (p) => {
+  const lists = await Promise.all(mine.map(async (p) => {
     if (demo) return cleanCards(p.id, DEMO[p.id]);
     let fav = '';
     try { fav = favParam(localStorage.getItem(`${p.store}.favorites`)); } catch { /* ingen lagring */ }
@@ -122,7 +127,7 @@ async function search(q) {
   const n = ++seq;
   const hits = $('hits');
   if (q.length < 2) { hits.hidden = true; hits.replaceChildren(); return; }
-  const lists = await Promise.all(parts.map(async (p) => ({ part: p.id, name: p.name, body: (await getJson(`${p.id}/api/produkt/v1/sok?q=${encodeURIComponent(q)}`)).body })));
+  const lists = await Promise.all(mine.map(async (p) => ({ part: p.id, name: p.name, body: (await getJson(`${p.id}/api/produkt/v1/sok?q=${encodeURIComponent(q)}`)).body })));
   if (n !== seq) return;
   const merged = mergeHits(lists);
   hits.replaceChildren(...(merged.length ? merged.map((h) => {
@@ -142,15 +147,10 @@ function tile(id) {
   return el('span', 'hn-logo pi-tile');
 }
 
-const DEMO_MENU = {
-  vaeret: { v: 1, items: [{ id: 'stasjoner', label: 'Stasjoner', href: '#/' }, { id: 'kart', label: 'Kart', href: '#/kart' }, { id: 'flyvaer', label: 'Flyvær', href: 'flyvaer.html' }] },
-  flylogg: { v: 1, items: [{ id: 'oversikt', label: 'Oversikt', href: '#/oversikt' }, { id: 'logg', label: 'Logg tur', href: '#/logg', primary: true }, { id: 'turer', label: 'Turer', href: '#/turer' }] },
-  status: { v: 1, items: [{ id: 'oversikt', label: 'Oversikt', href: '#/' }] },
-};
-
 /**
- * Toppfeltet og menyen fra fellespakken. Innlogget: menyen til hver del (api/produkt/v1/meny) i sidemenyen og
- * bunnmenyen, og søkefeltet i toppfeltet. Ellers bare toppfeltet. Svarer ikke Konto, står reserven i index.html.
+ * Toppfeltet og menyen fra fellespakken. På forsiden har menyen «Felles» og delene, ikke delenes egne punkter, så
+ * skallet henter ingen menyer her (docs/produkt.md). Innlogget får også søkefeltet i toppfeltet. Svarer ikke Konto,
+ * står reserven i index.html.
  */
 async function mountTop(signed) {
   let mod;
@@ -158,9 +158,7 @@ async function mountTop(signed) {
   if (typeof mod.mountShell !== 'function') return;
   const top = document.querySelector('[data-hn-top]');
   let nav = null;
-  let menus = [];
   if (signed) {
-    menus = await Promise.all(parts.map(async (p) => ({ id: p.id, name: p.name, items: (demo ? DEMO_MENU[p.id] : (await getJson(`${p.id}/api/produkt/v1/meny`)).body)?.items || [] })));
     nav = document.createElement('nav');
     nav.setAttribute('data-hn-nav', '');
     top.after(nav);
@@ -168,7 +166,7 @@ async function mountTop(signed) {
   if (!signed) document.body.classList.add('no-nav');
   const reserve = [...top.childNodes];
   top.classList.remove('top');
-  try { await mod.mountShell({ app: true, parts: menus, search: signed }); } catch { /* sjekkes under */ }
+  try { await mod.mountShell({ app: true, search: signed }); } catch { /* sjekkes under */ }
   if (!document.body.classList.contains('hn-shell')) {
     top.classList.add('top');
     top.replaceChildren(...reserve);
@@ -179,8 +177,16 @@ async function mountTop(signed) {
 async function start() {
   try { const m = await import('./konto/shell/v1/icons.js'); if (typeof m.logo === 'function') icons = m; } catch { /* reserven */ }
   if (icons) for (const li of document.querySelectorAll('#parts [data-part]')) li.querySelector('.pi')?.replaceWith(tile(li.dataset.part));
-  const state = await signedIn();
+  const { state, me } = await whoAmI();
   const signed = state === 'ok';
+  if (state === 'error') {
+    // Innloggingen er ukjent akkurat nå: si det, og la «Prøv igjen» laste siden på nytt. Ingen kort og ingen meny.
+    $('landing').hidden = true;
+    $('unknown').hidden = false;
+    $('retry').addEventListener('click', () => location.reload());
+    await mountTop(false);
+    return;
+  }
   if (state === 'noaccess') {
     // Uten tilgang vises ingen deler: bytteren i toppfeltet (og reservens lenker) tas bort.
     $('landing').hidden = true;
@@ -192,6 +198,8 @@ async function start() {
   mountTop(signed);
   if (!signed) return;
   if (!demo) hint(true);
+  const has = new Set(Array.isArray(me?.sites) ? me.sites : []);
+  mine = parts.filter((p) => has.has(p.id));
   $('landing').hidden = true;
   $('today').hidden = false;
   let t;
