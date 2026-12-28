@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { safeHref, cleanCards, mergeCards } from '../../public/today.js';
+import { safeHref, cleanCards, mergeCards, cleanSteps, skipList, pendingSteps } from '../../public/today.js';
 
 test('lenker fra delene holdes inne i delen', () => {
   assert.equal(safeHref('vaeret', 'stasjon/12'), 'vaeret/stasjon/12');
@@ -34,3 +34,24 @@ test('sammenslåing: høyest prioritet først, ett hero-kort', () => {
   assert.deepEqual(cards.map((c) => c.title), ['B', 'A']);
 });
 
+
+test('«Kom i gang»: stegene vaskes, hoppet over tas bort, og alt ferdig gir ingenting', () => {
+  const v = cleanSteps('vaeret', { v: 1, steps: [
+    { id: 'omrade', title: 'Velg område', href: 'flyvaer', done: false, label: 'Velg' },
+    { id: 'favoritter', title: 'Favoritter', href: '#/liste', done: true },
+    { id: 'ut', title: 'Ut', href: 'https://example.invalid/', done: false },
+    { id: 'Stor', title: 'Ugyldig id', href: 'x', done: false },
+    { id: 'tom', title: '', href: 'x', done: false },
+  ] });
+  assert.deepEqual(v.map((s) => [s.id, s.href, s.done]), [['omrade', 'vaeret/flyvaer', false], ['favoritter', 'vaeret/#/liste', true]]);
+  assert.equal(v[1].label, 'Åpne', 'knappen har tekst uten label');
+  assert.deepEqual(cleanSteps('vaeret', { v: 1, cards: [] }), [], 'eldre svar uten steps');
+  const f = cleanSteps('flylogg', { v: 1, steps: [{ id: 'forste-tur', title: 'Første tur', href: '#/logg', done: false }] });
+  const p = pendingSteps([v, f]);
+  assert.deepEqual([p.done, p.total, p.steps.map((s) => s.id)], [1, 3, ['omrade', 'favoritter', 'forste-tur']]);
+  const skipped = new Map([['vaeret', new Set(['omrade'])], ['flylogg', new Set(['forste-tur'])]]);
+  assert.equal(pendingSteps([v, f], skipped), null, 'resten er ferdig: borte');
+  assert.equal(pendingSteps([[], []]), null);
+  assert.deepEqual(skipList({ v: ['omrade', 'omrade', 'X', 3] }), ['omrade']);
+  assert.deepEqual(skipList(null), []);
+});
