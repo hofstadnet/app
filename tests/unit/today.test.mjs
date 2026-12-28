@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { safeHref, favParam, cleanCards, mergeCards, mergeHits } from '../../public/today.js';
+import { safeHref, favParam, cleanCards, mergeCards } from '../../public/today.js';
 
 test('lenker fra delene holdes inne i delen', () => {
   assert.equal(safeHref('vaeret', 'stasjon/12'), 'vaeret/stasjon/12');
@@ -41,10 +41,3 @@ test('sammenslåing: høyest prioritet først, ett hero-kort', () => {
   assert.deepEqual(cards.map((c) => c.title), ['B', 'A']);
 });
 
-test('søketreff slås sammen og vaskes', () => {
-  const hits = mergeHits([
-    { part: 'vaeret', name: 'Været', body: { v: 1, hits: [{ label: 'Heia', href: 'stasjon/1' }, { label: 'Ut', href: 'https://example.invalid' }] } },
-    { part: 'flylogg', name: 'Flylogg', body: null },
-  ]);
-  assert.deepEqual(hits.map((h) => h.href), ['vaeret/stasjon/1']);
-});

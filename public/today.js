@@ -1,4 +1,4 @@
-// «I dag» og søket: ren logikk uten DOM, så den kan testes i Node (tests/unit/today.test.mjs). Kontrakten står i
+// «I dag»: ren logikk uten DOM, så den kan testes i Node (tests/unit/today.test.mjs). Kontrakten står i
 // docs/produkt.md.
 
 export const TONES = ['ok', 'warn', 'bad', 'calm'];
@@ -49,18 +49,4 @@ export function mergeCards(lists) {
   const all = lists.flat().sort((a, b) => b.priority - a.priority);
   const hero = all.find((c) => c.hero) || null;
   return { hero, cards: all.filter((c) => c !== hero) };
-}
-
-/** Slår sammen søketreffene, i delenes rekkefølge, høyst 8 per del og 20 i alt. */
-export function mergeHits(lists) {
-  const out = [];
-  for (const { part, name, body } of lists) {
-    if (!body || body.v !== 1 || !Array.isArray(body.hits)) continue;
-    for (const h of body.hits.slice(0, 8)) {
-      const href = safeHref(part, h?.href);
-      const label = str(h?.label, 80);
-      if (href && label) out.push({ part, name, kind: str(h.kind, 30), label, sub: str(h.sub, 100), href });
-    }
-  }
-  return out.slice(0, 20);
 }

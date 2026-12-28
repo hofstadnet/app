@@ -34,8 +34,8 @@ nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /fl
 ## Forsiden og «I dag»
 
 Før innlogging viser forsiden delene og «Logg inn med Google» (`/<første del>/api/login?forsiden=1`, som sender tilbake
-til `/`). Etter innlogging viser `public/app.js` søk og kort fra delene etter [produktkontrakten](docs/produkt.md):
-`<del>/api/produkt/v1/kort` (med `?fav=` fra `<nøkkel>.favorites` i nettleseren, høyst 20) og `<del>/api/produkt/v1/sok?q=`.
+til `/`). Etter innlogging viser `public/app.js` kort fra delene etter [produktkontrakten](docs/produkt.md):
+`<del>/api/produkt/v1/kort` (med `?fav=` fra `<nøkkel>.favorites` i nettleseren, høyst 20) og søket i Felles (fellespakken, `konto/shell/v1/search.js`) bruker `<del>/api/produkt/v1/sok?q=`.
 Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, ett hero-kort, høyst 8 treff per del.
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
 vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang.
@@ -56,7 +56,7 @@ Toppfeltet, sidemenyen (PC) og bunnmenyen (mobil) kommer fra fellespakken i Kont
 Skallet har ingen egen binding til Konto. Filene og `/api/konto/me` hentes gjennom delene (`src/konto.js`): Været
 først, så de andre, og første ja gjelder. Access står foran `/api/konto` her (`infra/main.tf`), og Konto sjekker
 JWT-en selv. På forsiden har menyen «Felles» og delene, og skallet henter ingen menyer der. Under `/<del>/` bruker delen
-sin egen meny (`api/produkt/v1/meny`). Søkefeltet i toppfeltet går til `/sok`, som sender til forsiden med `?q=`, og
+sin egen meny (`api/produkt/v1/meny`). Søk i Felles åpner et søkevindu over siden man står på. Reserven er `/sok`, som sender til forsiden med `?q=`, og
 «Logg inn» går til `/api/login`, som sender samme vei som knappen på forsiden. `/konto/` sender via `/api/konto/side`
 (bak Access) til Konto-siden under første del personen har, og resten av `/api/konto/` brukes bare på delenes egne
 adresser. Svarer ikke Konto, står det enkle toppfeltet i `public/index.html`.

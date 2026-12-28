@@ -1,6 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
-// (Trusted Types i public/_headers). Kortene og søket hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md).
-import { cleanCards, mergeCards, mergeHits, favParam } from './today.js';
+// (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
+// Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
+import { cleanCards, mergeCards, favParam } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -105,7 +106,7 @@ const DEMO = {
   status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
 };
 
-// Delene personen har (me.sites fra Konto). Kort og søk hentes bare fra dem.
+// Delene personen har (me.sites fra Konto). Kortene hentes bare fra dem.
 let mine = parts;
 
 async function loadToday() {
@@ -122,25 +123,6 @@ async function loadToday() {
   $('empty').hidden = Boolean(hero || cards.length);
 }
 
-let seq = 0;
-async function search(q) {
-  const n = ++seq;
-  const hits = $('hits');
-  if (q.length < 2) { hits.hidden = true; hits.replaceChildren(); return; }
-  const lists = await Promise.all(mine.map(async (p) => ({ part: p.id, name: p.name, body: (await getJson(`${p.id}/api/produkt/v1/sok?q=${encodeURIComponent(q)}`)).body })));
-  if (n !== seq) return;
-  const merged = mergeHits(lists);
-  hits.replaceChildren(...(merged.length ? merged.map((h) => {
-    const li = el('li');
-    const a = el('a');
-    a.href = h.href;
-    a.append(el('strong', null, h.label), el('span', null, [h.sub, h.name].filter(Boolean).join(' · ')));
-    li.append(a);
-    return li;
-  }) : [el('li', 'quiet', 'Ingen treff')]));
-  hits.hidden = false;
-}
-
 /** Logoflisen til en del (fellespakken), eller en tom flis når den ikke er lastet. */
 function tile(id) {
   if (icons) { try { return icons.logo(id); } catch { /* ukjent del */ } }
@@ -149,7 +131,7 @@ function tile(id) {
 
 /**
  * Toppfeltet og menyen fra fellespakken. På forsiden har menyen «Felles» og delene, ikke delenes egne punkter, så
- * skallet henter ingen menyer her (docs/produkt.md). Innlogget får også søkefeltet i toppfeltet. Svarer ikke Konto,
+ * skallet henter ingen menyer her (docs/produkt.md). Søk i Felles åpner søket over siden. Svarer ikke Konto,
  * står reserven i index.html.
  */
 async function mountTop(signed) {
@@ -166,7 +148,7 @@ async function mountTop(signed) {
   if (!signed) document.body.classList.add('no-nav');
   const reserve = [...top.childNodes];
   top.classList.remove('top');
-  try { await mod.mountShell({ app: true, search: signed }); } catch { /* sjekkes under */ }
+  try { await mod.mountShell({ app: true }); } catch { /* sjekkes under */ }
   if (!document.body.classList.contains('hn-shell')) {
     top.classList.add('top');
     top.replaceChildren(...reserve);
@@ -202,12 +184,6 @@ async function start() {
   mine = parts.filter((p) => has.has(p.id));
   $('landing').hidden = true;
   $('today').hidden = false;
-  let t;
-  $('q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => search(e.target.value.trim()), 250); });
-  $('search').addEventListener('submit', (e) => { e.preventDefault(); search($('q').value.trim()); });
-  // Søkefeltet i toppfeltet sender hit med ?q= (via /sok)
-  const q = (params.get('q') || '').trim();
-  if (q) { $('q').value = q; search(q); }
   await loadToday();
 }
 

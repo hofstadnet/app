@@ -52,14 +52,6 @@ a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align
 
 /* Etter innlogging: «I dag» */
 .today { display: grid; gap: 16px; }
-.search input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--rule, #22323C); background: var(--surface, #121E27); color: var(--ink, #E8F0F4); font: inherit; }
-.search input:focus { outline: 2px solid var(--focus, #C8F238); outline-offset: 1px; }
-body.hn-shell .search { display: none; }
-.hits { list-style: none; padding: 0; margin: 0; border: 1px solid var(--rule, #22323C); border-radius: 12px; background: var(--surface, #121E27); }
-.hits li a, .hits li.quiet { display: flex; gap: 8px; align-items: baseline; padding: 10px 14px; color: var(--ink, #E8F0F4); text-decoration: none; }
-.hits li + li { border-top: 1px solid var(--line, #1B2932); }
-.hits li a span { color: var(--soft, #8FA2AE); font-size: .9rem; }
-.hits li a:hover, .hits li a:focus-visible { background: var(--hover, rgb(255 255 255 / .1)); outline: none; }
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .card { display: flex; flex-direction: column; gap: 10px; }
 .card-head { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
