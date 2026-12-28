@@ -94,6 +94,25 @@ bruker den ikke.
 
 - `q` er minst 2 tegn. Høyst 8 treff. Søkevinduet i fellespakken slår sammen treffene fra alle delene.
 
+### `eksport`
+
+«Last ned alt ditt» på Konto › Innstillinger. Delen gir sine egne data om personen, og Konto-siden legger dem under
+`<part>/` i én ZIP sammen med `konto/konto.json` (README i hofstadnet/account).
+
+```json
+{ "v": 1, "part": "flylogg", "name": "Flylogg", "readme": "…", "files": [
+  { "path": "flylogg.json", "json": { } }, { "path": "turer.csv", "text": "…" },
+  { "path": "spor/2026-06-01_tur.igc", "href": "api/produkt/v1/eksport/spor/t1" } ] }
+```
+
+- Hver fil har `path` (relativ, med `/` mellom mappene, uten `..`) og én av `json`, `text` eller `href`. Små filer står
+  i svaret. Store hentes én og én fra `href` (relativ til delens prefiks), så verken delen eller nettleseren må ha alt i
+  minnet samtidig.
+- Bare personens egne data: aldri andres turer eller navn, og aldri tokener, økter, e-post eller nøkler. Uten tilgang er
+  `files` tom. `Cache-Control: private, no-store`.
+- En del uten egne data om personen trenger ikke endepunktet (404 er greit). Flylogg har det. Været og Status har
+  ingen egne data om personen (valgene deres ligger i Konto).
+
 ## Regler
 
 - Bare tekst og tall i svarene. Skallet bygger elementene med `textContent` (Trusted Types).
