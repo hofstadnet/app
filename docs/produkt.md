@@ -7,7 +7,8 @@ Hvordan skallet på app.hofstad.net og delene (Flylogg, Været, Status og senere
 
 | Del | Eier | Hvor |
 | --- | --- | --- |
-| Landingsside, «I dag», søkesiden, lista over delene | Skallet | dette repoet |
+| Landingsside, «I dag», reserven `/sok`, lista over delene | Skallet | dette repoet |
+| Toppfelt, meny og søkevinduet (Søk i Felles, over siden man står på) | Fellespakken | account |
 | Toppfelt, meny (sidemeny på PC, bunnmeny på mobil), farger, bakgrunn, tema, ikoner | Fellespakken | `hofstadnet/account` |
 | Sidene i hver del, og meny, kort og søk for delen | Tjenesten selv | flights, wx, status, account |
 | Én side per sted (vær, webkamera, luftrom, turer) | Flylogg, som eier startstedene | flights, henter fra wx og luftrom over binding |
@@ -74,7 +75,7 @@ bruker den ikke.
 { "v": 1, "hits": [ { "kind": "sted", "label": "Heia", "sub": "Startsted · 620 moh", "href": "sted/heia" } ] }
 ```
 
-- `q` er minst 2 tegn. Høyst 8 treff. Skallet slår sammen treffene fra alle delene.
+- `q` er minst 2 tegn. Høyst 8 treff. Søkevinduet i fellespakken slår sammen treffene fra alle delene.
 
 ## Regler
 

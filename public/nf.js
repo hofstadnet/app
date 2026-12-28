@@ -7,7 +7,7 @@ async function mount() {
   const reserve = [...top.childNodes];
   document.body.classList.add('no-nav');
   top.classList.remove('top');
-  try { await mod.mountShell({ app: true, parts: [], search: false }); } catch { /* sjekkes under */ }
+  try { await mod.mountShell({ app: true, parts: [] }); } catch { /* sjekkes under */ }
   if (!document.body.classList.contains('hn-shell')) {
     top.classList.add('top');
     top.replaceChildren(...reserve);
