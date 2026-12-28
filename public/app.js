@@ -157,28 +157,41 @@ async function mountTop(signed) {
 }
 
 async function start() {
+  // Med hintet om innlogging (hint.js) kommer toppfeltet og menyen med en gang, mens svaret fra Konto er på vei, så
+  // et sidebytte ikke viser innloggingen først. Uten hintet som før: menyen først når svaret er kommet.
+  const hinted = document.documentElement.classList.contains('hn-hint');
+  const early = hinted ? mountTop(true) : null;
   try { const m = await import('./konto/shell/v1/icons.js'); if (typeof m.logo === 'function') icons = m; } catch { /* reserven */ }
   if (icons) for (const li of document.querySelectorAll('#parts [data-part]')) li.querySelector('.pi')?.replaceWith(tile(li.dataset.part));
   const { state, me } = await whoAmI();
   const signed = state === 'ok';
+  // Ikke innlogget likevel: menyen tas bort igjen, og toppfeltet blir som for en utlogget
+  const top = async () => {
+    if (!early) return mountTop(false);
+    await early;
+    document.querySelector('[data-hn-nav]')?.remove();
+    document.body.classList.remove('hn-has-side');
+    document.body.classList.add('no-nav');
+  };
+  document.documentElement.classList.add('hn-known');
   if (state === 'error') {
     // Innloggingen er ukjent akkurat nå: si det, og la «Prøv igjen» laste siden på nytt. Ingen kort og ingen meny.
     $('landing').hidden = true;
     $('unknown').hidden = false;
     $('retry').addEventListener('click', () => location.reload());
-    await mountTop(false);
+    await top();
     return;
   }
   if (state === 'noaccess') {
     // Uten tilgang vises ingen deler: bytteren i toppfeltet (og reservens lenker) tas bort.
     $('landing').hidden = true;
     $('noaccess').hidden = false;
-    await mountTop(false);
+    await top();
     document.querySelectorAll('.hn-switch, [data-hn-top] .nav').forEach((n) => n.remove());
     return;
   }
-  mountTop(signed);
-  if (!signed) return;
+  if (!signed) { await top(); return; }
+  if (!early) mountTop(true);
   if (!demo) hint(true);
   const has = new Set(Array.isArray(me?.sites) ? me.sites : []);
   mine = parts.filter((p) => has.has(p.id));
