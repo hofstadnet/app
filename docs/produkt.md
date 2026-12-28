@@ -45,7 +45,7 @@ bruker den ikke.
 - `group` (valgfri, høyst 30 tegn) er overskriften punktet står under, som «Meg» og «Fellesskap» i Flylogg. Gruppene
   vises i den rekkefølgen de først dukker opp, og punkter uten `group` står øverst uten overskrift. Hvert punkt bør ha
   `icon`, så menyen ikke blir flat.
-- `href` er relativ til delens prefiks. Høyst 12 punkter. `primary` (høyst ett) blir den fremhevede knappen øverst i
+- `href` er relativ til delens prefiks. Høyst 14 punkter. `primary` (høyst ett) blir den fremhevede knappen øverst i
   sidemenyen og pluss-knappen i bunnmenyen. På mobil står `primary` og de punktene som har `tab: true` (høyst tre), ellers de tre første, i bunnmenyen, og resten under
   «Mer» med de samme gruppene.
 - Valg som står i menyen, gjentas ikke som faner eller knapperad på siden. Faner som bytter visning av samme innhold
