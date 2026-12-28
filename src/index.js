@@ -3,7 +3,7 @@
 import { PARTS, ORDERED } from './parts.js';
 import { match, inner, outerLocation, blocked } from './route.js';
 import { homePage } from './home.js';
-import { kontoRoute, emptyShell, VIA } from './konto.js';
+import { kontoRoute, emptyShell, viaOrder, meStatus, pagePath, VIA } from './konto.js';
 
 const text = (status, body) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
@@ -16,6 +16,10 @@ export default {
       return homePage(env, req, ORDERED);
     }
     // Søkefeltet i fellespakken sender til /sok?q=. Forsiden gjør søket.
+    // «Logg inn» i toppfeltet på forsiden (fellespakken lenker til api/login): samme vei som knappen på forsiden
+    if (url.pathname === '/api/login') {
+      return new Response(null, { status: 302, headers: { Location: `/${ORDERED[0].id}/api/login?forsiden=1`, 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/sok') {
       const q = (url.searchParams.get('q') || '').slice(0, 100);
       return new Response(null, { status: 302, headers: { Location: q ? `/?q=${encodeURIComponent(q)}` : '/' } });
@@ -59,17 +63,28 @@ function toPart(to, req) {
   return r;
 }
 
-// Fellespakken og Konto-svaret gjennom Været (src/konto.js)
+// Fellespakken og Konto-svaret gjennom delene (src/konto.js): første del som svarer ja
 async function konto(req, env, url, k, local) {
-  if (k.kind === 'page') return new Response(null, { status: 302, headers: { Location: k.to } });
+  if (k.kind === 'page') return new Response(null, { status: 302, headers: { Location: k.to, 'Cache-Control': 'no-store' } });
   if (k.kind === 'blocked' || req.method !== 'GET') return text(404, 'Brukes på delenes egne adresser');
-  const via = PARTS.find((p) => p.id === VIA);
-  const svc = via && env[via.binding];
-  const to = inner(url, via, url.pathname, { keepHost: local });
-  if (k.kind === 'shell') {
-    if (!svc) return emptyShell(url.pathname);
-    try { const r = await svc.fetch(toPart(to, req)); return r.ok ? r : emptyShell(url.pathname); } catch { return emptyShell(url.pathname); }
+  const sti = pagePath(url.searchParams.get('sti'));
+  const statuses = [];
+  for (const part of viaOrder(PARTS)) {
+    const svc = env[part.binding];
+    if (!svc) continue;
+    const path = k.kind === 'side' ? '/api/konto/me' : url.pathname;
+    let r;
+    try { r = await svc.fetch(toPart(inner(url, part, path, { keepHost: local }), req)); } catch { statuses.push(0); continue; }
+    if (r.ok) {
+      if (k.kind === 'side') return new Response(null, { status: 302, headers: { Location: `/${part.id}${sti}`, 'Cache-Control': 'no-store' } });
+      return r;
+    }
+    statuses.push(r.status);
   }
-  if (!svc) return text(503, 'Konto er ikke koblet til');
-  return svc.fetch(toPart(to, req));
+  if (k.kind === 'shell') return emptyShell(url.pathname);
+  // Konto-siden kan alltid vises: den sier selv om man må logge inn eller mangler tilgang
+  if (k.kind === 'side') return new Response(null, { status: 302, headers: { Location: `/${VIA}${sti}`, 'Cache-Control': 'no-store' } });
+  const status = meStatus(statuses);
+  const error = status === 403 ? 'Ingen tilgang' : status === 401 ? 'Ikke innlogget' : 'Konto svarer ikke';
+  return new Response(JSON.stringify({ ok: false, error }), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

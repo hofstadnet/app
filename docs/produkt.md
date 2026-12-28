@@ -15,8 +15,9 @@ Hvordan skallet på app.hofstad.net og delene (Flylogg, Været, Status og senere
 ## Lista over delene
 
 `src/parts.js` har én oppføring per del: `id` (prefikset), `binding`, `host`, `name`, `about`, `icon` (navnet på ikonet
-i fellespakken), `order` og `blocked`. Rekkefølgen i menyen følger `order`. En del som ikke svarer, eller som gir tom
-meny, vises ikke.
+i fellespakken), `order` og `blocked`. Rekkefølgen følger `order`. Lista over delene i menyen på forsiden står i
+fellespakken (`PARTS` i `shell.js`), og forsiden henter ikke menyene til delene. Kort og søk hentes bare fra delene
+personen har (`sites` i `api/konto/me`).
 
 ## Endepunktene hos hver del
 
@@ -31,6 +32,9 @@ innloggingen, svarer bare med det brukeren har tilgang til, og gir JSON med `Cac
 Feil eller tidsavbrudd (1,5 s) betyr at delen hoppes over, aldri at skallet feiler.
 
 ### `meny`
+
+Brukes av delen selv når den står under `/<del>/` (sidemenyen og bunnmenyen der) og av Konto-siden. Forsiden på app
+bruker den ikke.
 
 ```json
 { "v": 1, "items": [ { "id": "turer", "label": "Turer", "href": "turer" }, { "id": "logg", "label": "Logg tur", "href": "logg", "primary": true } ] }
