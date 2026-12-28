@@ -5,7 +5,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // Midlertidige ikoner til fellespakken (hofstadnet/account) har sine. Bare streker, farge fra CSS.
 const ICONS = {
   vaeret: '<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/>',
-  flylogg: '<path d="M3 21C6 20.25 7.5 18 8.25 15C9 10.5 15.75 9.75 15.75 13.5C15.75 16.9 10.5 16.9 10.5 13.5C10.5 9 15 6 21 3.75"/>',
+  flylogg: '<path d="M2.25 8.25C6 3.4 18 3.4 21.75 8.25C18 6.4 6 6.4 2.25 8.25z"/><path d="M4.1 8.6 11.2 16.2M19.9 8.6 12.8 16.2"/><path d="M12 17.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 18.2h.01"/>',
   status: '<path d="M2 12h4l3-7 4 14 3-7h6"/>',
 };
 const icon = (name) => `<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
