@@ -68,7 +68,7 @@ document.addEventListener('click', (e) => {
 
 // Kortet er en boks, ikke én stor lenke: tittelen, radene og knappen kan hver ha sin lenke (ingen lenker inni lenker).
 function cardEl(c, big = false) {
-  const card = el('article', `card hn-card${big ? ' hero-card' : ''}`);
+  const card = el('article', `card hn-card${big ? ' hero-card' : ' hn-glow'}`);
   const head = el('div', 'card-head');
   const title = el(c.href ? 'a' : 'strong', c.href ? 'card-title' : null, c.title);
   if (c.href) title.href = c.href;
@@ -76,7 +76,7 @@ function cardEl(c, big = false) {
   card.append(head);
   if (c.kind === 'status' && TONE_TEXT[c.tone]) card.append(el('span', `pill tone-${c.tone}`, TONE_TEXT[c.tone]));
   if (c.kind === 'stat') {
-    const v = el('div', 'stat', c.value);
+    const v = el('div', 'stat hn-glow-num', c.value);
     if (c.unit) v.append(el('span', 'unit', ` ${c.unit}`));
     card.append(v);
   }
