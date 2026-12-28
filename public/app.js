@@ -52,9 +52,15 @@ function hint(on) {
   if (d.length >= 3) c += `; Domain=${d.slice(1).join('.')}`;
   document.cookie = c;
 }
+// Lokale data om brukeren fra delene (Flylogg sine turer i nettleseren) ryddes også, med local.js fra fellespakken. Er
+// pakken lastet, gjør mountShell det selv (document.__hnLogout). Svarer ikke Konto, logges man ut uten rydding.
 document.addEventListener('click', (e) => {
   const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
-  if (a && /logout/.test(a.getAttribute('href'))) hint(false);
+  if (!a || !/logout/.test(a.getAttribute('href'))) return;
+  hint(false);
+  if (document.__hnLogout) return;
+  e.preventDefault();
+  import('./konto/shell/v1/local.js').then((m) => m.clearLocalData?.()).catch(() => {}).finally(() => { location.href = a.href; });
 }, true);
 
 // Kortet er en boks, ikke én stor lenke: tittelen, radene og knappen kan hver ha sin lenke (ingen lenker inni lenker).
