@@ -34,18 +34,12 @@ main { max-width: var(--app-w); box-sizing: border-box; margin: 0 auto; padding:
 /* Med hintet om innlogging venter landingssiden til app.js vet svaret (hint.js) */
 html.hn-hint:not(.hn-known) #landing { display: none; }
 .landing { display: grid; gap: clamp(24px, 4vw, 40px); }
-/* .hn-hero, .hn-lead, .hn-login, .hn-features og .hn-card kommer fra fellespakken (shell.css). Her står bare det som er eget. */
+/* .hn-hero, .hn-lead, .hn-login (med .hn-sso og .hn-login-note), .hn-features og .hn-card kommer fra fellespakken (shell.css).
+   Innloggingskortet styles ikke her, så det er likt på alle delene. Her står bare det som er eget. */
 .hn-hero h1 { font-weight: 700; font-family: var(--display, 'Inter Tight', sans-serif); letter-spacing: -.02em; }
 .hn-lead { color: #C9D6E2; }
-.hn-login { border: 1px solid var(--rule, #22323C); }
-.login h2 { margin: 0 0 4px; font-size: 17px; color: var(--ink, #E8F0F4); }
-.login .quiet { margin: 12px 0 0; font-size: .85rem; color: var(--text, #C2D0D8); }
-.login .quiet a { color: inherit; }
 .btn { display: inline-flex; justify-content: center; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--rule, #22323C); background: var(--surface, #121E27); color: var(--ink, #E8F0F4); font-weight: 600; text-decoration: none; }
 .btn:hover, .btn:focus-visible { border-color: var(--primary, #C8F238); outline: none; }
-.login .btn { display: flex; width: 100%; }
-.sso { align-items: center; gap: 12px; min-height: 52px; font-size: 1rem; }
-.sso-ico { width: 20px; height: 20px; flex: none; }
 .parts { list-style: none; padding: 0; margin: 0; }
 a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; height: 100%; box-sizing: border-box; }
 .part > :first-child { grid-row: span 2; }
