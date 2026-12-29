@@ -19,6 +19,7 @@
   "services": [
     { "binding": "FLIGHTS", "service": "flights" },
     { "binding": "WX", "service": "wx" },
-    { "binding": "STATUS", "service": "hofstadnet-status" }
+    { "binding": "STATUS", "service": "hofstadnet-status" },
+    { "binding": "KNOWLEDGE", "service": "hofstadnet-knowledge" }
   ]
 }

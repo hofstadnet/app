@@ -7,6 +7,7 @@ const ICONS = {
   vaeret: '<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/>',
   flylogg: '<path d="M2 9c5-5 15-5 20 0M5 9l7 9 7-9M12 18v3"/>',
   status: '<path d="M2 12h4l3-7 4 14 3-7h6"/>',
+  kunnskap: '<path d="M3 6c3-1 6-.8 9 1 3-1.8 6-2 9-1v13c-3-1-6-.8-9 1-3-1.8-6-2-9-1z"/><path d="M12 7v13"/>',
 };
 const icon = (name) => `<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
 

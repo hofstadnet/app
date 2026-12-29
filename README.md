@@ -1,8 +1,9 @@
 # Den samlede siden (app.hofstad.net)
 
-Et tynt skall som viser Flylogg, Været og Status på én adresse: forsiden lister delene, og `/flylogg/`, `/vaeret/` og
-`/status/` er de samme tjenestene som på flights.hofstad.net, wx.hofstad.net og status.hofstad.net. Skallet har ingen
-kopi av koden og ingen database. De egne adressene virker som før. Valgt som selve produktet 27.12.2026
+Et tynt skall som viser Flylogg, Været, Status og Kunnskap på én adresse: forsiden lister delene, og `/flylogg/`,
+`/vaeret/` og `/status/` er de samme tjenestene som på flights.hofstad.net, wx.hofstad.net og status.hofstad.net.
+`/kunnskap/` (kursene, hofstadnet/knowledge) har ingen egen adresse og finnes bare her. Skallet har ingen kopi av
+koden og ingen database. De egne adressene virker som før. Valgt som selve produktet 27.12.2026
 ([beslutning 0001](docs/decisions/0001-tynt-skall.md) og [0002](docs/decisions/0002-en-adresse-en-tillitsgrense.md)).
 Skallet bygges videre til ett produkt med felles meny, «I dag» og søk ([beslutning 0003](docs/decisions/0003-ett-produkt.md),
 kontrakten i [docs/produkt.md](docs/produkt.md)).
