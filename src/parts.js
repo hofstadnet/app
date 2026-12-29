@@ -23,6 +23,13 @@ export const PARTS = [
     icon: 'status', order: 90, store: 'status',
     blocked: ['/token/', '/mcp', '/ingest/', '/api/v1/tokens'],
   },
+  {
+    // Kunnskap har ingen egen adresse og finnes bare her. host er bare navnet delen ser i forespørselen, og brukes ikke
+    // på nettet (.invalid). Delen har ingen token-API eller administrasjon utenfor nettleseren.
+    id: 'kunnskap', binding: 'KNOWLEDGE', host: 'kunnskap.invalid', name: 'Kunnskap', about: 'Kurs og guider for piloter',
+    icon: 'kunnskap', order: 60, store: 'kn',
+    blocked: [],
+  },
 ];
 
 /** Delene i rekkefølgen de vises i. */

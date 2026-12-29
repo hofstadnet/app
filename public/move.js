@@ -4,9 +4,9 @@
 // Rene funksjoner her, så de kan testes. Selve lagringen står i flytt.js. Se docs/flytting.md.
 
 // Nøklene hver del kan flytte: bare delens egne prefiks. Holdes lik «store» i src/parts.js (testen sjekker det).
-export const PREFIXES = { vaeret: ['wx.'], flylogg: ['flylogg.', 'flights.'], status: ['status.'] };
+export const PREFIXES = { vaeret: ['wx.'], flylogg: ['flylogg.', 'flights.'], status: ['status.'], kunnskap: ['kn.'] };
 // Hvor siden går etter flyttingen: faste adresser, aldri tekst fra adressefeltet.
-export const DEST = { vaeret: '/vaeret/', flylogg: '/flylogg/', status: '/status/' };
+export const DEST = { vaeret: '/vaeret/', flylogg: '/flylogg/', status: '/status/', kunnskap: '/kunnskap/' };
 export const MAX_BYTES = 64 * 1024;
 export const MAX_KEYS = 100;
 
