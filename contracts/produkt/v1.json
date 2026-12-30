@@ -23,7 +23,7 @@
       "properties": { "label": { "$ref": "#/$defs/label" }, "value": { "$ref": "#/$defs/note" }, "tone": { "$ref": "#/$defs/tone" }, "href": { "$ref": "#/$defs/href" } } },
     "station": { "type": "object", "required": ["label"], "additionalProperties": false,
       "$comment": "Én stasjon i et kort, som stasjonskortet i delen: vind og kast, retningen i en ring med sektorene, og en kort linje under",
-      "properties": { "label": { "$ref": "#/$defs/label" }, "href": { "$ref": "#/$defs/href" }, "tone": { "$ref": "#/$defs/tone" },
+      "properties": { "id": { "$ref": "#/$defs/id" }, "label": { "$ref": "#/$defs/label" }, "href": { "$ref": "#/$defs/href" }, "tone": { "$ref": "#/$defs/tone" },
         "wind": { "type": "number", "minimum": 0, "maximum": 99 }, "gust": { "type": "number", "minimum": 0, "maximum": 99 }, "dir": { "type": "number", "minimum": 0, "maximum": 360 },
         "sectors": { "type": "array", "maxItems": 8, "$comment": "Retningene som passer stedet, med klokka fra og til: good (grønn) eller marginal (gul)",
           "items": { "type": "object", "required": ["from", "to"], "additionalProperties": false,
@@ -34,7 +34,8 @@
         "flag": { "type": "string", "maxLength": 80, "pattern": "^[^<>]*$", "$comment": "Varsel om målingen, som «Usikker måling»" } } },
     "image": { "type": "object", "required": ["src", "label"], "additionalProperties": false,
       "$comment": "Et bilde fra delen, som siste bilde fra et webkamera. src er relativ til delens prefiks, så bildet alltid kommer fra egen opprinnelse",
-      "properties": { "src": { "$ref": "#/$defs/href" }, "label": { "$ref": "#/$defs/label" }, "href": { "$ref": "#/$defs/href" } } },
+      "properties": { "id": { "$ref": "#/$defs/id" }, "src": { "$ref": "#/$defs/href" }, "label": { "$ref": "#/$defs/label" }, "href": { "$ref": "#/$defs/href" },
+        "timeline": { "type": "boolean", "$comment": "Kameraet har bilder bakover, så vinduet kan vise en tidslinje" } } },
     "card": {
       "type": "object", "required": ["id", "title", "priority", "kind"], "additionalProperties": false,
       "properties": {
@@ -44,6 +45,7 @@
         "href": { "$ref": "#/$defs/href" },
         "rows": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/row" } },
         "stations": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/station" }, "$comment": "Valgfri på list: stasjonene som på stasjonskortet. rows står der likevel, for skall som ikke kjenner stations" },
+        "viewer": { "type": "string", "pattern": "^[a-z0-9-]{1,40}\\.js$", "$comment": "Valgfri: modulen i delen (relativ til prefikset) som åpner stasjonene og bildene med id i et vindu oppå siden. Den gir open({ kind, … }) og peek({ kind, id }, element)" },
         "images": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/image" }, "$comment": "Valgfri: høyst tre bilder nederst i kortet, som siste bilde fra webkameraene" },
         "value": { "type": ["string", "number"] }, "unit": { "$ref": "#/$defs/note" }, "note": { "$ref": "#/$defs/note" },
         "tone": { "$ref": "#/$defs/tone" },

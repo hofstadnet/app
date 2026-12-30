@@ -80,7 +80,7 @@ function cardEl(c, big = false) {
     if (c.unit) v.append(el('span', 'unit', ` ${c.unit}`));
     card.append(v);
   }
-  if (c.kind === 'list' && c.stations.length) card.append(stationsEl(c.stations));
+  if (c.kind === 'list' && c.stations.length) card.append(stationsEl(c.stations, c.viewer));
   else if (c.kind === 'list' && c.rows.length) {
     const ul = el('ul', 'rows');
     for (const r of c.rows) {
@@ -93,7 +93,7 @@ function cardEl(c, big = false) {
     }
     card.append(ul);
   }
-  if (c.images.length) card.append(imagesEl(c.images));
+  if (c.images.length) card.append(imagesEl(c.images, c.viewer));
   if (c.note) card.append(el('p', 'note', c.note));
   if (c.action) { const a = el('a', 'btn hn-btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
   return card;
@@ -131,12 +131,46 @@ function dial(st) {
   return svg;
 }
 
-function stationsEl(list) {
+// Vinduet oppå siden: modulen fra delen (viewer i kortet, docs/produkt.md) åpner stasjonen eller bildene uten sidebytte,
+// og viser oversikten over en stasjon ved peking med mus. Den lastes først når den trengs. Svarer den ikke, følges lenken.
+const viewers = new Map();
+const viewerMod = (path) => {
+  if (!viewers.has(path)) viewers.set(path, import(`/${path}`).catch(() => { viewers.delete(path); return null; }));
+  return viewers.get(path);
+};
+const plainClick = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+function openIn(a, viewer, what) {
+  a.addEventListener('click', async (e) => {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    const mod = await viewerMod(viewer);
+    const ok = await mod?.open?.(what).catch(() => false);
+    if (!ok && a.href) location.href = a.href;
+  });
+  a.addEventListener('pointerenter', () => { viewerMod(viewer); }, { once: true });
+}
+function peekOn(a, viewer, what) {
+  let timer = 0, hide = null;
+  a.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse' || !finePointer.matches) return;
+    timer = setTimeout(async () => { const mod = await viewerMod(viewer); hide = mod?.peek?.(what, a) || null; }, 250);
+  });
+  const off = () => { clearTimeout(timer); hide?.(); hide = null; };
+  a.addEventListener('pointerleave', off);
+  a.addEventListener('click', off);
+}
+
+function stationsEl(list, viewer = '') {
   const ul = el('ul', 'stations');
   for (const st of list) {
     const li = el('li', `st${st.tone ? ` tone-${st.tone}` : ''}`);
     const a = el(st.href ? 'a' : 'div', 'st-main');
     if (st.href) a.href = st.href;
+    if (viewer && st.id && st.href) {
+      openIn(a, viewer, { kind: 'station', id: st.id, href: st.href });
+      peekOn(a, viewer, { kind: 'station', id: st.id });
+    }
     const calm = st.wind === 0 && (st.gust == null || st.gust === 0);
     const dir = st.dir == null ? '' : calm ? 'Stille' : `Fra ${compass(st.dir)}`;
     const line = [dir, st.fit, st.temp != null ? `${num(st.temp)} °C` : '', st.age].filter(Boolean).join(' · ');
@@ -157,11 +191,16 @@ function stationsEl(list) {
 }
 
 // Bildene (siste bilde fra webkameraene) kommer fra delens egen adresse. De lastes når kortet er i nærheten av skjermen.
-function imagesEl(list) {
+function imagesEl(list, viewer = '') {
   const box = el('div', `images n${list.length}`);
+  const cams = list.filter((im) => im.id);
   for (const im of list) {
     const fig = el(im.href ? 'a' : 'figure', 'image');
     if (im.href) fig.href = im.href;
+    if (viewer && im.id && im.href) {
+      fig.setAttribute('aria-label', `${im.label}, åpne stort`);
+      openIn(fig, viewer, { kind: 'images', title: 'Webkamera', index: cams.indexOf(im), items: cams.map(({ id, label, timeline }) => ({ id, label, timeline })) });
+    }
     const img = el('img');
     img.alt = im.label;
     img.loading = 'lazy';
