@@ -12,6 +12,9 @@ export function safeHref(part, href) {
   return `${part}/${h}`;
 }
 
+const idOf = (v) => (typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v) ? v : '');
+/** Modulen i delen som åpner stasjoner og bilder i et vindu oppå siden: bare en .js-fil rett under delens prefiks. */
+export const viewerOf = (part, v) => (typeof v === 'string' && /^[a-z0-9-]{1,40}\.js$/.test(v) ? `${part}/${v}` : '');
 const numIn = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 
 /** Én stasjon i et kort: navn, vind og kast, retning, sektorene til ringen og en kort linje. */
@@ -23,7 +26,7 @@ export function cleanStation(part, st) {
     return from == null || to == null ? null : { from, to, q: x.q === 'marginal' ? 'marginal' : 'good' };
   }).filter(Boolean) : [];
   return {
-    label, href: safeHref(part, st.href), tone: TONES.includes(st.tone) ? st.tone : '',
+    id: idOf(st.id), label, href: safeHref(part, st.href), tone: TONES.includes(st.tone) ? st.tone : '',
     wind: numIn(st.wind, 0, 99), gust: numIn(st.gust, 0, 99), dir: numIn(st.dir, 0, 360), sectors,
     fit: str(st.fit, 40), temp: numIn(st.temp, -80, 60), age: str(st.age, 40), flag: str(st.flag, 80),
   };
@@ -32,7 +35,7 @@ export function cleanStation(part, st) {
 /** Et bilde fra delen: bare fra delens egen adresse, aldri fra en annen vert. */
 export function cleanImage(part, im) {
   const src = safeHref(part, im?.src), label = str(im?.label, 80);
-  return src && !src.includes('#') && label ? { src, label, href: safeHref(part, im.href) } : null;
+  return src && !src.includes('#') && label ? { id: idOf(im.id), src, label, href: safeHref(part, im.href), timeline: im.timeline === true } : null;
 }
 
 /** Vasker kortene fra én del: høyst 3, kjente typer, tekst og tall. */
@@ -45,7 +48,7 @@ export function cleanCards(part, body) {
       part, id: str(c.id, 40), title: str(c.title, 80), kind, href: safeHref(part, c.href),
       priority: Math.max(0, Math.min(100, Number(c.priority) || 0)), hero: c.hero === true,
       tone: TONES.includes(c.tone) ? c.tone : 'calm', value: str(c.value, 40), unit: str(c.unit, 20), note: str(c.note, 160),
-      rows: [], stations: [], images: [], action: null,
+      rows: [], stations: [], images: [], viewer: viewerOf(part, c.viewer), action: null,
     };
     if (kind === 'list' && Array.isArray(c.rows)) {
       card.rows = c.rows.slice(0, 5).map((r) => ({ label: str(r?.label, 60), value: str(r?.value, 40), tone: TONES.includes(r?.tone) ? r.tone : '', href: safeHref(part, r?.href) }));

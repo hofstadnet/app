@@ -66,8 +66,15 @@ bruker den ikke.
   `href`, `tone`, `wind`, `gust` (m/s), `dir` (grader, der vinden kommer fra), `sectors` (`from`, `to`, `q`: `good` eller
   `marginal`), `fit`, `temp` (°C), `age` og `flag`. `rows` står der likevel, så et eldre skall viser radene.
 - Alle kort kan ha `images` (høyst 3): `src`, `label` og `href`, som siste bilde fra webkameraene. `src` er relativ til
-  delens prefiks, så bildet alltid kommer fra egen opprinnelse (CSP `img-src 'self'`). Bildene lastes når kortet
+  delens prefiks, så bildet alltid kommer fra egen opprinnelse (CSP `img-src 'self' blob:`, der blob: er bildene vinduet fra delen henter selv). Bildene lastes når kortet
   nærmer seg skjermen, og ett bilde som ikke kommer, viser bare navnet.
+- `viewer` (valgfri) er en modul rett under delens prefiks, som `overlay.js`. Da åpner et klikk på en stasjon eller et
+  bilde med `id` et vindu oppå siden i stedet for å bytte side: skallet laster modulen (`import('/<del>/<viewer>')`) og
+  kaller `open({ kind: 'station', id, href })` eller `open({ kind: 'images', items: [{ id, label, timeline }], index,
+  title })`. Med mus viser `peek({ kind: 'station', id }, element)` en oversikt ved peking og gir en funksjon som skjuler
+  den. Delen henter selv det vinduet viser, med samme tilgang som ellers. Gir `open` false eller feiler modulen, følger
+  skallet lenken. Ctrl/Cmd-klikk åpner lenken som vanlig. Stasjoner og bilder har `id` (delens egen), og bilder kan ha
+  `timeline` når kameraet har bilder bakover.
 - Skallet sender ingenting fra nettleseren med kortene. Favoritter og andre valg henter delen selv for den som er
   logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
   delen et rolig kort som forklarer hvordan man legger dem til.

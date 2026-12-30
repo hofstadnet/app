@@ -74,9 +74,22 @@ test('stasjonene og bildene i et kort vaskes: tall innenfor grensene, bilder bar
   assert.deepEqual(c.stations[0].sectors, [{ from: 280, to: 340, q: 'good' }, { from: 250, to: 280, q: 'marginal' }]);
   assert.equal(c.stations[0].href, 'vaeret/#/stasjon/a');
   assert.deepEqual([c.stations[1].wind, c.stations[1].gust, c.stations[1].dir, c.stations[1].tone, c.stations[1].temp], [null, null, null, '', null]);
-  assert.deepEqual(c.images, [{ src: 'vaeret/api/v1/cameras/kam-1/image', label: 'Mot nord', href: 'vaeret/#/stasjon/a' }]);
+  assert.deepEqual(c.images, [{ id: '', src: 'vaeret/api/v1/cameras/kam-1/image', label: 'Mot nord', href: 'vaeret/#/stasjon/a', timeline: false }]);
+  assert.equal(c.viewer, '');
   assert.equal(c.rows.length, 1);
   // Bare list har stasjoner, og kort uten dem får tomme lister
   const [s] = cleanCards('vaeret', { v: 1, cards: [{ id: 's', title: 'S', kind: 'stat', value: '1', stations: [{ label: 'A' }] }] });
   assert.deepEqual([s.stations, s.images], [[], []]);
+});
+
+test('vinduet oppå siden: bare en modul rett under delen, og id-er som delen kjenner', () => {
+  const [c] = cleanCards('vaeret', { v: 1, cards: [{ id: 'f', title: 'F', kind: 'list', priority: 1, rows: [], viewer: 'overlay.js',
+    stations: [{ id: 'st-1', label: 'A' }, { id: '../x', label: 'B' }], images: [{ id: 'kam-1', src: 'api/v1/cameras/kam-1/image', label: 'K', timeline: true }] }] });
+  assert.equal(c.viewer, 'vaeret/overlay.js');
+  assert.deepEqual(c.stations.map((s) => s.id), ['st-1', '']);
+  assert.deepEqual([c.images[0].id, c.images[0].timeline], ['kam-1', true]);
+  for (const bad of ['../konto/x.js', 'https://example.invalid/x.js', 'x.mjs', 'a/b.js', '/x.js']) {
+    const [d] = cleanCards('vaeret', { v: 1, cards: [{ id: 'f', title: 'F', kind: 'list', priority: 1, rows: [], viewer: bad }] });
+    assert.equal(d.viewer, '', bad);
+  }
 });
