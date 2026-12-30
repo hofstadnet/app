@@ -52,7 +52,7 @@ a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align
 
 /* Etter innlogging: «I dag» */
 .today { display: grid; gap: 16px; }
-.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); align-items: start; }
 .card { display: flex; flex-direction: column; gap: 10px; }
 .card-head { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .card-head > :first-child { grid-row: span 2; }
@@ -136,3 +136,38 @@ body { min-height: 100dvh; }
   .step { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .step-act { grid-column: 2; margin-top: 6px; }
 }
+
+/* Stasjonene i et kort, som stasjonskortet i Været: retningsringen, navnet med en kort linje, vind og kast */
+.stations { list-style: none; padding: 0; margin: 0; display: grid; }
+.st + .st { border-top: 1px solid var(--line, #1B2932); }
+.st-main { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; color: inherit; text-decoration: none; }
+a.st-main:hover .st-label, a.st-main:focus-visible .st-label { text-decoration: underline; }
+a.st-main:focus-visible { outline: 2px solid var(--primary, #C8F238); outline-offset: 2px; border-radius: 8px; }
+.st-name { display: grid; min-width: 0; }
+.st-label { color: var(--ink, #E8F0F4); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-line { color: var(--soft, #8FA2AE); font-size: .84rem; line-height: 1.35; }
+.st-line > span { white-space: nowrap; }
+.st-flag { color: var(--warn, #F7C66B); font-size: .8rem; }
+.st-wind { display: grid; justify-items: end; line-height: 1.1; }
+.st-v { color: var(--ink, #E8F0F4); font: 800 1.7rem/1 var(--display, 'Inter Tight', sans-serif); font-variant-numeric: tabular-nums; }
+.st-g { color: var(--soft, #8FA2AE); font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st.tone-ok .st-v { color: var(--ok, #6BDB9A); } .st.tone-warn .st-v { color: var(--warn, #F7C66B); } .st.tone-bad .st-v { color: var(--bad, #FF8F85); }
+.dial { width: 46px; height: 46px; display: block; }
+.dial .ring { fill: var(--surface-2, #17242E); stroke: var(--line, #1B2932); stroke-width: 9; }
+.dial .sector { fill: none; stroke: var(--sector, #49C77E); stroke-width: 10; }
+.dial .sector.marginal { stroke: var(--sector-m, #E9BE45); }
+.dial .arrow { fill: var(--ink, #E8F0F4); }
+.dial.tone-ok .arrow { fill: var(--ok, #6BDB9A); }
+.dial .calm-dot { fill: var(--soft, #8FA2AE); }
+:root[data-theme="light"] .dial .sector { stroke: #2FA866; } :root[data-theme="light"] .dial .sector.marginal { stroke: #E0AE2A; }
+
+/* Bildene nederst i kortet (siste bilde fra webkameraene): ett stort, eller flere side om side */
+.images { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+.images.n1 { grid-template-columns: 1fr; }
+.images.n3 > :first-child { grid-column: span 2; }
+.image { position: relative; display: block; margin: 0; overflow: hidden; border-radius: 10px; background: var(--surface-2, #17242E); aspect-ratio: 16 / 9; color: inherit; text-decoration: none; }
+.image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.image-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; background: linear-gradient(transparent, rgb(0 0 0 / .65)); color: #fff; font-size: .78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image.broken img { visibility: hidden; }
+.image.broken .image-label { background: none; color: var(--soft, #8FA2AE); }
+a.image:hover, a.image:focus-visible { outline: 2px solid var(--primary, #C8F238); outline-offset: 2px; }

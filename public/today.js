@@ -12,6 +12,29 @@ export function safeHref(part, href) {
   return `${part}/${h}`;
 }
 
+const numIn = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+
+/** Én stasjon i et kort: navn, vind og kast, retning, sektorene til ringen og en kort linje. */
+export function cleanStation(part, st) {
+  const label = str(st?.label, 60);
+  if (!label) return null;
+  const sectors = Array.isArray(st.sectors) ? st.sectors.slice(0, 8).map((x) => {
+    const from = numIn(x?.from, 0, 360), to = numIn(x?.to, 0, 360);
+    return from == null || to == null ? null : { from, to, q: x.q === 'marginal' ? 'marginal' : 'good' };
+  }).filter(Boolean) : [];
+  return {
+    label, href: safeHref(part, st.href), tone: TONES.includes(st.tone) ? st.tone : '',
+    wind: numIn(st.wind, 0, 99), gust: numIn(st.gust, 0, 99), dir: numIn(st.dir, 0, 360), sectors,
+    fit: str(st.fit, 40), temp: numIn(st.temp, -80, 60), age: str(st.age, 40), flag: str(st.flag, 80),
+  };
+}
+
+/** Et bilde fra delen: bare fra delens egen adresse, aldri fra en annen vert. */
+export function cleanImage(part, im) {
+  const src = safeHref(part, im?.src), label = str(im?.label, 80);
+  return src && !src.includes('#') && label ? { src, label, href: safeHref(part, im.href) } : null;
+}
+
 /** Vasker kortene fra én del: høyst 3, kjente typer, tekst og tall. */
 export function cleanCards(part, body) {
   if (!body || body.v !== 1 || !Array.isArray(body.cards)) return [];
@@ -22,11 +45,14 @@ export function cleanCards(part, body) {
       part, id: str(c.id, 40), title: str(c.title, 80), kind, href: safeHref(part, c.href),
       priority: Math.max(0, Math.min(100, Number(c.priority) || 0)), hero: c.hero === true,
       tone: TONES.includes(c.tone) ? c.tone : 'calm', value: str(c.value, 40), unit: str(c.unit, 20), note: str(c.note, 160),
-      rows: [], action: null,
+      rows: [], stations: [], images: [], action: null,
     };
     if (kind === 'list' && Array.isArray(c.rows)) {
       card.rows = c.rows.slice(0, 5).map((r) => ({ label: str(r?.label, 60), value: str(r?.value, 40), tone: TONES.includes(r?.tone) ? r.tone : '', href: safeHref(part, r?.href) }));
     }
+    // Stasjonene som på stasjonskortet i delen, og bildene (webkamera). rows står der likevel, for eldre skall.
+    if (kind === 'list' && Array.isArray(c.stations)) card.stations = c.stations.slice(0, 5).map((st) => cleanStation(part, st)).filter(Boolean);
+    if (Array.isArray(c.images)) card.images = c.images.slice(0, 3).map((im) => cleanImage(part, im)).filter(Boolean);
     if (c.action && typeof c.action === 'object') {
       const href = safeHref(part, c.action.href);
       if (href) card.action = { label: str(c.action.label, 40), href };

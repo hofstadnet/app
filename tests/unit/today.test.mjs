@@ -55,3 +55,28 @@ test('«Kom i gang»: stegene vaskes, hoppet over tas bort, og alt ferdig gir in
   assert.deepEqual(skipList({ v: ['omrade', 'omrade', 'X', 3] }), ['omrade']);
   assert.deepEqual(skipList(null), []);
 });
+
+test('stasjonene og bildene i et kort vaskes: tall innenfor grensene, bilder bare fra delen', () => {
+  const [c] = cleanCards('vaeret', { v: 1, cards: [{ id: 'favoritter', title: 'Favoritter nå', kind: 'list', priority: 80, rows: [{ label: 'A', value: '4 (6) NV' }],
+    stations: [
+      { label: 'A', href: '#/stasjon/a', tone: 'ok', wind: 4.2, gust: 6, dir: 315, sectors: [{ from: 280, to: 340, q: 'good' }, { from: 250, to: 280, q: 'marginal' }, { from: 'x', to: 3 }], fit: 'Rett inn', temp: 3.4, age: '6 min' },
+      { label: 'B', wind: -1, gust: 500, dir: 400, tone: 'rød', temp: 'kaldt' },
+      { wind: 3 },
+    ],
+    images: [
+      { src: 'api/v1/cameras/kam-1/image', label: 'Mot nord', href: '#/stasjon/a' },
+      { src: 'https://example.invalid/x.jpg', label: 'Ute' },
+      { src: '//example.invalid/x.jpg', label: 'Ute' },
+      { src: 'api/v1/cameras/kam-2/image' },
+      { src: '#/x', label: 'Ingen fil' },
+    ] }] });
+  assert.equal(c.stations.length, 2);
+  assert.deepEqual(c.stations[0].sectors, [{ from: 280, to: 340, q: 'good' }, { from: 250, to: 280, q: 'marginal' }]);
+  assert.equal(c.stations[0].href, 'vaeret/#/stasjon/a');
+  assert.deepEqual([c.stations[1].wind, c.stations[1].gust, c.stations[1].dir, c.stations[1].tone, c.stations[1].temp], [null, null, null, '', null]);
+  assert.deepEqual(c.images, [{ src: 'vaeret/api/v1/cameras/kam-1/image', label: 'Mot nord', href: 'vaeret/#/stasjon/a' }]);
+  assert.equal(c.rows.length, 1);
+  // Bare list har stasjoner, og kort uten dem får tomme lister
+  const [s] = cleanCards('vaeret', { v: 1, cards: [{ id: 's', title: 'S', kind: 'stat', value: '1', stations: [{ label: 'A' }] }] });
+  assert.deepEqual([s.stations, s.images], [[], []]);
+});
