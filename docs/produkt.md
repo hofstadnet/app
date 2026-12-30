@@ -61,6 +61,13 @@ bruker den ikke.
 
 - `kind`: `list` (høyst 5 `rows`), `stat` (`value`, `unit`, `note`) eller `status` (`tone`, `note`).
 - En rad i `list` kan ha `href` (relativ til delens prefiks), så raden åpner det den viser.
+- `list` kan også ha `stations` (høyst 5), så stasjonene ser ut som stasjonskortet i Været: retningsringen med
+  sektorene, navnet med en kort linje (retning, hvordan den passer, temperatur, alder) og vind og kast. Felt: `label`,
+  `href`, `tone`, `wind`, `gust` (m/s), `dir` (grader, der vinden kommer fra), `sectors` (`from`, `to`, `q`: `good` eller
+  `marginal`), `fit`, `temp` (°C), `age` og `flag`. `rows` står der likevel, så et eldre skall viser radene.
+- Alle kort kan ha `images` (høyst 3): `src`, `label` og `href`, som siste bilde fra webkameraene. `src` er relativ til
+  delens prefiks, så bildet alltid kommer fra egen opprinnelse (CSP `img-src 'self'`). Bildene lastes når kortet
+  nærmer seg skjermen, og ett bilde som ikke kommer, viser bare navnet.
 - Skallet sender ingenting fra nettleseren med kortene. Favoritter og andre valg henter delen selv for den som er
   logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
   delen et rolig kort som forklarer hvordan man legger dem til.

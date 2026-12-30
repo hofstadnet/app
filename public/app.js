@@ -80,7 +80,8 @@ function cardEl(c, big = false) {
     if (c.unit) v.append(el('span', 'unit', ` ${c.unit}`));
     card.append(v);
   }
-  if (c.kind === 'list' && c.rows.length) {
+  if (c.kind === 'list' && c.stations.length) card.append(stationsEl(c.stations));
+  else if (c.kind === 'list' && c.rows.length) {
     const ul = el('ul', 'rows');
     for (const r of c.rows) {
       const li = el('li', r.tone ? `tone-${r.tone}` : null);
@@ -92,14 +93,95 @@ function cardEl(c, big = false) {
     }
     card.append(ul);
   }
+  if (c.images.length) card.append(imagesEl(c.images));
   if (c.note) card.append(el('p', 'note', c.note));
   if (c.action) { const a = el('a', 'btn hn-btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
   return card;
 }
 
+// Stasjonene som på stasjonskortet i Været: retningsringen med sektorene til venstre, navnet og en kort linje i midten,
+// vind og kast til høyre. Fargen på tallene kommer fra tone, og ordene står alltid ved siden av.
+const SVG = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e;
+}
+const COMPASS = ['N', 'NNØ', 'NØ', 'ØNØ', 'Ø', 'ØSØ', 'SØ', 'SSØ', 'S', 'SSV', 'SV', 'VSV', 'V', 'VNV', 'NV', 'NNV'];
+const compass = (deg) => COMPASS[Math.round((deg % 360) / 22.5) % 16];
+// Én desimal, som på stasjonskortet i Været
+const NUM = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const num = (v) => (v == null ? '–' : NUM.format(Math.round(v * 10) / 10 || 0));
+
+function dial(st) {
+  const svg = svgEl('svg', { viewBox: '0 0 100 100', class: `dial${st.tone ? ` tone-${st.tone}` : ''}`, 'aria-hidden': 'true' });
+  svg.append(svgEl('circle', { cx: 50, cy: 50, r: 42, class: 'ring' }));
+  const pt = (a, r) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)];
+  for (const x of st.sectors) {
+    const span = ((x.to - x.from) % 360 + 360) % 360 || 360;
+    const [x1, y1] = pt(x.from, 42), [x2, y2] = pt(x.from + Math.min(span, 359.9), 42);
+    svg.append(svgEl('path', { d: `M ${x1} ${y1} A 42 42 0 ${span > 180 ? 1 : 0} 1 ${x2} ${y2}`, class: `sector ${x.q}` }));
+  }
+  const calm = st.wind === 0 && (st.gust == null || st.gust === 0);
+  if (st.dir != null && !calm) {
+    const g = svgEl('g', { transform: `rotate(${(st.dir + 180) % 360} 50 50)` });
+    g.append(svgEl('path', { d: 'M 50 22 L 62 45 L 55 42.5 L 55 76 L 45 76 L 45 42.5 L 38 45 Z', class: 'arrow' }));
+    svg.append(g);
+  } else svg.append(svgEl('circle', { cx: 50, cy: 50, r: 5, class: 'calm-dot' }));
+  return svg;
+}
+
+function stationsEl(list) {
+  const ul = el('ul', 'stations');
+  for (const st of list) {
+    const li = el('li', `st${st.tone ? ` tone-${st.tone}` : ''}`);
+    const a = el(st.href ? 'a' : 'div', 'st-main');
+    if (st.href) a.href = st.href;
+    const calm = st.wind === 0 && (st.gust == null || st.gust === 0);
+    const dir = st.dir == null ? '' : calm ? 'Stille' : `Fra ${compass(st.dir)}`;
+    const line = [dir, st.fit, st.temp != null ? `${num(st.temp)} °C` : '', st.age].filter(Boolean).join(' · ');
+    // Hver del av linja holdes samlet (ikke «−1,8» og «°C» på hver sin linje)
+    const lineEl = el('span', 'st-line', line ? null : 'Ingen ferske målinger');
+    line.split(' · ').forEach((t, i) => { if (i) lineEl.append(' · '); lineEl.append(el('span', null, t)); });
+    const name = el('span', 'st-name', null);
+    name.append(el('span', 'st-label', st.label), lineEl);
+    if (st.flag) name.append(el('span', 'st-flag', `⚠ ${st.flag}`));
+    // Uten ferske tall står bare navnet og alderen, så gamle tall ikke leses som nå
+    const wind = el('span', 'st-wind');
+    if (st.wind != null) wind.append(el('strong', 'st-v', num(st.wind)), el('span', 'st-g', `kast ${num(st.gust)} m/s`));
+    a.append(dial(st), name, wind);
+    li.append(a);
+    ul.append(li);
+  }
+  return ul;
+}
+
+// Bildene (siste bilde fra webkameraene) kommer fra delens egen adresse. De lastes når kortet er i nærheten av skjermen.
+function imagesEl(list) {
+  const box = el('div', `images n${list.length}`);
+  for (const im of list) {
+    const fig = el(im.href ? 'a' : 'figure', 'image');
+    if (im.href) fig.href = im.href;
+    const img = el('img');
+    img.alt = im.label;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.width = 640; img.height = 360;
+    img.src = im.src;
+    img.addEventListener('error', () => fig.classList.add('broken'), { once: true });
+    fig.append(img, el('span', 'image-label', im.label));
+    box.append(fig);
+  }
+  return box;
+}
+
 const DEMO = {
   vaeret: { v: 1, cards: [
-    { id: 'fav', title: 'Favoritter nå', priority: 80, kind: 'list', rows: [{ label: 'Prøvestart', value: '4 (6) NV', tone: 'ok' }, { label: 'Prøvetopp', value: '9 (14) N', tone: 'warn' }] },
+    { id: 'fav', title: 'Favoritter nå', priority: 80, kind: 'list', rows: [{ label: 'Prøvestart', value: '4 (6) NV', tone: 'ok' }, { label: 'Prøvetopp', value: '9 (14) N', tone: 'warn' }],
+      stations: [
+        { label: 'Prøvestart', tone: 'ok', wind: 4, gust: 6, dir: 315, sectors: [{ from: 280, to: 340, q: 'good' }, { from: 250, to: 280, q: 'marginal' }], fit: 'Rett inn', temp: 3.4, age: '6 min' },
+        { label: 'Prøvetopp', tone: 'warn', wind: 9, gust: 14, dir: 0, sectors: [{ from: 180, to: 240, q: 'good' }], fit: 'Utenfor', temp: -1.2, age: '12 min' },
+      ], note: 'Vind (kast) i m/s.' },
     { id: 'dag', title: 'Flyvær i dag', priority: 90, kind: 'status', tone: 'ok', note: 'Prøvedata: svak vind og termikk fra kl. 12.', hero: true, action: { label: 'Se varselet', href: './' } },
   ] },
   flylogg: { v: 1, cards: [{ id: 'turer', title: 'Turene dine i år', priority: 50, kind: 'stat', value: '12', unit: 'turer', note: 'Prøvedata' }] },
