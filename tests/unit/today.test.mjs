@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { safeHref, cleanCards, mergeCards, cleanSteps, skipList, pendingSteps } from '../../public/today.js';
+import { safeHref, cleanCards, mergeCards, cleanSteps, skipList, pendingSteps, meShared } from '../../public/today.js';
 
 test('lenker fra delene holdes inne i delen', () => {
   assert.equal(safeHref('vaeret', 'stasjon/12'), 'vaeret/stasjon/12');
@@ -93,4 +93,13 @@ test('vinduet oppå siden: bare en modul rett under delen, og id-er som delen kj
     const [d] = cleanCards('vaeret', { v: 1, cards: [{ id: 'f', title: 'F', kind: 'list', priority: 1, rows: [], viewer: bad }] });
     assert.equal(d.viewer, '', bad);
   }
+});
+
+test('forsiden deler svaret om personen med menyen: ukjent innlogging er aldri «ikke innlogget»', () => {
+  const me = { ok: true, sites: ['vaeret'] };
+  assert.deepEqual(meShared({ state: 'ok', me }), { me, known: true });
+  assert.deepEqual(meShared({ state: 'none' }), { me: null, known: true });
+  assert.deepEqual(meShared({ state: 'noaccess' }), { me: null, known: true });
+  assert.deepEqual(meShared({ state: 'error' }), { me: null, known: false });
+  assert.deepEqual(meShared(null), { me: null, known: false });
 });

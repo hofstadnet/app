@@ -41,7 +41,7 @@ Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, e
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
 vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang, og `/?demo=ny` en ny pilot med «Kom i gang» (docs/produkt.md).
 
-Hvem man er, kommer fra `api/konto/me`, det samme svaret som toppfeltet bruker. Skallet spør delene etter tur (Været
+Hvem man er, kommer fra `api/konto/me`, slått opp én gang og delt med toppfeltet og menyen (`mountShell({ me })`), så de aldri er uenige om innloggingen. Skallet spør delene etter tur (Været
 først) og bruker første ja, så en som bare har Flylogg, er innlogget her også. Forsiden har fire tilstander: innlogget
 (kort og søk bare fra delene personen har, `sites` i svaret), ikke innlogget (401 eller sendt til innloggingen),
 innlogget uten tilgang (403 fra alle delene, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
