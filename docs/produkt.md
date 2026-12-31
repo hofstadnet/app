@@ -125,8 +125,9 @@ bruker den ikke.
   minnet samtidig.
 - Bare personens egne data: aldri andres turer eller navn, og aldri tokener, økter, e-post eller nøkler. Uten tilgang er
   `files` tom. `Cache-Control: private, no-store`.
-- En del uten egne data om personen trenger ikke endepunktet (404 er greit). Flylogg har det. Været og Status har
-  ingen egne data om personen (valgene deres ligger i Konto).
+- En del uten egne data om personen trenger ikke endepunktet (404 er greit). Flylogg har det, og Været har det for
+  varslene i nettleseren (`varsler.json`, uten adressen hos push-tjenesten). Status og Kunnskap har ingen egne data om
+  personen (valgene ligger i Konto).
 
 ## Regler
 
