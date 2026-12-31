@@ -118,26 +118,43 @@ const slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a
 /** Nøkkelen til et kort: delen og kortets id (eller tittelen når kortet ikke har id). */
 export const cardKey = (c) => `${c.part}:${(/^[a-z0-9][a-z0-9-]{0,39}$/.test(c.id) ? c.id : slug(c.id || c.title)) || 'kort'}`;
 
-/** Oppsettet fra Konto ({ v: { order, hide } }), vasket. null når personen ikke har lagret noe. */
+/** Oppsettet fra Konto ({ v: { order, hide } }), vasket. null når personen ikke har lagret noe, eller har valgt
+ *  «Tilbake til standard» (lagret som { std: true }, så det nyeste valget vinner også over eldre kopier). */
 export function layoutPref(pref) {
   const v = pref?.v;
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  if (!v || typeof v !== 'object' || Array.isArray(v) || v.std === true) return null;
   const list = (a) => (Array.isArray(a) ? [...new Set(a.filter((k) => typeof k === 'string' && KEY_RE.test(k)))].slice(0, MAX_KEYS) : []);
-  return { order: list(v.order), hide: list(v.hide) };
+  const out = { order: list(v.order), hide: list(v.hide) };
+  if (PRESETS.some((x) => x.id === v.preset)) out.preset = v.preset;
+  return out;
 }
 
 /**
- * Rekkefølgen på forsiden. widgets: [{ key, priority, hero }] (kortene og eventuelt «Kom i gang»). Uten oppsett:
- * etter prioritet (skallet gir webkamera og stasjonskortet det kom fra, høyest, så været står øverst), med «Kom i gang»
- * som nummer to. Med oppsett: order først, så nye kort etter vanlig rekkefølge, uten dem som er skjult. Gir
+ * Rekkefølgen på forsiden. widgets: [{ key, priority, hero, empty }] (kortene og eventuelt «Kom i gang»). Uten
+ * oppsett: etter prioritet (skallet gir webkamera og stasjonskortet det kom fra, høyest, så været står øverst), og for
+ * en ny pilot «Kom i gang» som nummer to, uten tomme kort. Med oppsett: order først, så nye kort etter vanlig rekkefølge, uten dem som er skjult. Gir
  * { shown, hidden, hero }, der hero er nøkkelen som vises stort: et hero-kort, bare når det står øverst.
  */
 export function arrange(widgets, layout = null) {
   const start = widgets.find((w) => w.key === START) || null;
   const byPri = widgets.filter((w) => w !== start).sort((a, b) => (b.priority || 0) - (a.priority || 0));
-  const base = start ? [...byPri.slice(0, 1), start, ...byPri.slice(1)] : byPri;
   const heroOf = (list) => (list[0]?.hero ? list[0].key : null);
-  if (!layout) return { shown: base, hidden: [], hero: heroOf(base) };
+  if (!layout) {
+    // En ny pilot: været øverst som for alle (Kristoffer 31.12.), så «Kom i gang», og uten de tomme kortene som bare
+    // gjentar stegene («Ingen favoritter ennå»). De kan legges til i Tilpass.
+    if (start) {
+      const full = byPri.filter((w) => !w.empty);
+      const lead = full[0]?.part === 'vaeret' ? 1 : 0;
+      const shown = [...full.slice(0, lead), start, ...full.slice(lead)];
+      return { shown, hidden: byPri.filter((w) => w.empty), hero: heroOf(shown) };
+    }
+    return { shown: byPri, hidden: [], hero: heroOf(byPri) };
+  }
+  if (layout.preset) {
+    const p = presetLayout(layout.preset, widgets);
+    if (p) layout = p;
+  }
+  const base = start ? [start, ...byPri] : byPri;
   const hide = new Set(layout.hide);
   const at = new Map(layout.order.map((k, i) => [k, i]));
   const known = base.filter((w) => at.has(w.key)).sort((a, b) => at.get(a.key) - at.get(b.key));
@@ -157,6 +174,87 @@ export function moveKey(keys, key, { delta = 0, to = null } = {}) {
 }
 
 /** Oppsettet som lagres: rekkefølgen som vises og det som er skjult. */
-export function layoutOf(shownKeys, hiddenKeys) {
-  return { order: shownKeys.filter((k) => KEY_RE.test(k)).slice(0, MAX_KEYS), hide: [...new Set(hiddenKeys.filter((k) => KEY_RE.test(k)))].slice(0, MAX_KEYS) };
+export function layoutOf(shownKeys, hiddenKeys, preset = null) {
+  const out = { order: shownKeys.filter((k) => KEY_RE.test(k)).slice(0, MAX_KEYS), hide: [...new Set(hiddenKeys.filter((k) => KEY_RE.test(k)))].slice(0, MAX_KEYS) };
+  if (preset && PRESETS.some((x) => x.id === preset)) out.preset = preset;
+  return out;
+}
+
+/** Det som lagres for «Tilbake til standard». */
+export const STANDARD = { std: true };
+
+/**
+ * Oppsettet fra alle delene personen har (oppsettet lagres hos hver av dem, så det overlever at tilgangen endres eller
+ * en del er nede). all: [prefs | null], null der lesingen feilet. Gir { layout, known }: det nyeste lagrede oppsettet
+ * (etter «at» fra Konto), og known false når ingen kunne leses, så forsiden ikke tror at ingenting er lagret.
+ */
+export function newestLayout(all, key = LAYOUT_KEY) {
+  const read = all.filter((p) => p && typeof p === 'object');
+  let best = null;
+  for (const p of read) {
+    const e = p[key];
+    if (e && typeof e === 'object' && 'v' in e && (!best || String(e.at || '') > String(best.at || ''))) best = e;
+  }
+  return { layout: best ? layoutPref(best) : null, known: read.length > 0 };
+}
+
+/**
+ * Det nye oppsettet etter Tilpass, uten å miste kort som ikke kom med nå (delen svarte ikke, eller tilgangen er borte
+ * for en stund): de står igjen etter kortet de sto bak før, og det som var skjult, forblir skjult.
+ */
+export function keepMissing(old, order, hide) {
+  if (!old) return { order: [...order], hide: [...hide] };
+  const seen = new Set([...order, ...hide]);
+  const out = [...order];
+  old.order.forEach((k, i) => {
+    if (seen.has(k)) return;
+    const before = old.order.slice(0, i).reverse().find((x) => out.includes(x));
+    out.splice(before ? out.indexOf(before) + 1 : 0, 0, k);
+    seen.add(k);
+  });
+  return { order: out, hide: [...hide, ...old.hide.filter((k) => !seen.has(k))] };
+}
+
+/**
+ * Et kort som bare sier at noe mangler (rolig status uten tall, rader, stasjoner, bilder eller knapp), som «Ingen
+ * favoritter ennå». Mens «Kom i gang» står, viser standardoppsettet dem ikke, for stegene sier det samme.
+ */
+export function emptyCard(c) {
+  return Boolean(c) && c.kind === 'status' && c.tone === 'calm' && !c.value && !c.rows?.length && !c.stations?.length && !c.images?.length && !c.action;
+}
+
+/**
+ * Ferdige oppsett under Tilpass (Codex-gjennomgangen 31.12., kap. 8–9). Et valgt oppsett lagres som { preset } og regnes
+ * ut fra kortene hver gang, så nye kort havner riktig. Flytter personen noe selv, blir det et eget oppsett.
+ * Widgetene: { key, part, priority, cam (bare webkamera), places (stasjoner), empty }.
+ */
+export const PRESETS = [
+  { id: 'vaer', name: 'Vær først', note: 'Webkamera og favorittene øverst, så resten' },
+  { id: 'steder', name: 'Sammenlign steder', note: 'Bare favorittstasjonene og kameraene, til å sammenligne' },
+  { id: 'enkel', name: 'Enkel', note: 'Ett kort fra Været og ett fra Flylogg' },
+  { id: 'flylogg', name: 'Flylogg først', note: 'Turene dine øverst, så været' },
+];
+
+export function presetLayout(id, widgets) {
+  if (!PRESETS.some((x) => x.id === id)) return null;
+  const pri = (a, b) => (b.priority || 0) - (a.priority || 0);
+  const cards = widgets.filter((w) => w.key !== START).sort(pri);
+  const start = widgets.some((w) => w.key === START) ? [START] : [];
+  const keys = (list) => list.map((w) => w.key);
+  const wx = cards.filter((w) => w.part === 'vaeret');
+  const rank = (w) => (w.cam ? 0 : w.places ? 1 : 2);
+  const wxFirst = [...wx].sort((a, b) => rank(a) - rank(b) || pri(a, b));
+  const rest = (used) => cards.filter((w) => !used.includes(w));
+  let shown;
+  if (id === 'vaer') shown = [...wxFirst, ...rest(wx)];
+  else if (id === 'flylogg') {
+    const fl = cards.filter((w) => w.part === 'flylogg');
+    shown = [...fl, ...wxFirst, ...rest([...fl, ...wx])];
+  } else if (id === 'steder') shown = wxFirst.filter((w) => w.cam || w.places);
+  else {
+    const one = (list) => list.find((w) => !w.empty) || list[0];
+    shown = [one(wxFirst), one(cards.filter((w) => w.part === 'flylogg'))].filter(Boolean);
+  }
+  const order = [...keys(shown.slice(0, 1)), ...start, ...keys(shown.slice(1))];
+  return { order, hide: keys(cards.filter((w) => !shown.includes(w))), preset: id };
 }
