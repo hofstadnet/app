@@ -43,7 +43,20 @@ async function whoAmI() {
     if (!r.ok) return { state: 'error' };
     const me = await r.json();
     return me?.ok ? { state: 'ok', me } : { state: 'error' };
-  } catch { return { state: 'error' }; } finally { clearTimeout(t); }
+  } catch (e) {
+    // Fetch avviser uten svar: uten nett (eller nettet svarer ikke). Da sier forsiden det, med lenker til delene.
+    return { state: navigator.onLine === false || e instanceof TypeError ? 'offline' : 'error' };
+  } finally { clearTimeout(t); }
+}
+
+// Service workeren (sw.js) lar forsiden åpne uten nett. Registreres først etter innlogging. Trusted Types krever en
+// policy for adressen: den eneste policyen på forsiden, og den slipper bare gjennom sw.js.
+function registerWorker() {
+  if (!navigator.serviceWorker || !window.isSecureContext || demo) return;
+  try {
+    const tt = window.trustedTypes?.createPolicy('sw', { createScriptURL: (u) => { if (u !== '/sw.js') throw new TypeError('ukjent'); return u; } });
+    navigator.serviceWorker.register(tt ? tt.createScriptURL('/sw.js') : '/sw.js', { scope: '/' }).catch(() => { /* siden virker uten */ });
+  } catch { /* siden virker uten */ }
 }
 
 // Hintet hn_innlogget på hele domenet, som sso.js i delene: satt når vi er innlogget, så delene logger inn av seg selv,
@@ -728,6 +741,14 @@ async function start() {
     await top();
     return;
   }
+  if (state === 'offline') {
+    $('landing').hidden = true;
+    $('offline').hidden = false;
+    $('offline-retry').addEventListener('click', () => location.reload());
+    window.addEventListener('online', () => location.reload(), { once: true });
+    await top();
+    return;
+  }
   if (state === 'noaccess') {
     // Uten tilgang vises ingen deler: bytteren i toppfeltet (og reservens lenker) tas bort.
     $('landing').hidden = true;
@@ -739,6 +760,7 @@ async function start() {
   if (!signed) { await top(); return; }
   if (!early) mountTop(true, who);
   if (!demo) hint(true);
+  registerWorker();
   const has = new Set(Array.isArray(me?.sites) ? me.sites : []);
   mine = parts.filter((p) => has.has(p.id));
   $('landing').hidden = true;
