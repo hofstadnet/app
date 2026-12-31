@@ -199,7 +199,7 @@ function imagesEl(list, viewer = '') {
     if (im.href) fig.href = im.href;
     if (viewer && im.id && im.href) {
       fig.setAttribute('aria-label', `${im.label}, åpne stort`);
-      openIn(fig, viewer, { kind: 'images', title: 'Webkamera', index: cams.indexOf(im), items: cams.map(({ id, label, timeline }) => ({ id, label, timeline })) });
+      openIn(fig, viewer, { kind: 'images', title: 'Webkamera', index: cams.indexOf(im), items: cams.map(({ id, label, timeline, station }) => ({ id, label, timeline, station })) });
     }
     const img = el('img');
     img.alt = im.label;

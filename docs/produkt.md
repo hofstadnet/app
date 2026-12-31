@@ -70,11 +70,12 @@ bruker den ikke.
   nærmer seg skjermen, og ett bilde som ikke kommer, viser bare navnet.
 - `viewer` (valgfri) er en modul rett under delens prefiks, som `overlay.js`. Da åpner et klikk på en stasjon eller et
   bilde med `id` et vindu oppå siden i stedet for å bytte side: skallet laster modulen (`import('/<del>/<viewer>')`) og
-  kaller `open({ kind: 'station', id, href })` eller `open({ kind: 'images', items: [{ id, label, timeline }], index,
+  kaller `open({ kind: 'station', id, href })` eller `open({ kind: 'images', items: [{ id, label, timeline, station }], index,
   title })`. Med mus viser `peek({ kind: 'station', id }, element)` en oversikt ved peking og gir en funksjon som skjuler
   den. Delen henter selv det vinduet viser, med samme tilgang som ellers. Gir `open` false eller feiler modulen, følger
   skallet lenken. Ctrl/Cmd-klikk åpner lenken som vanlig. Stasjoner og bilder har `id` (delens egen), og bilder kan ha
-  `timeline` når kameraet har bilder bakover.
+  `timeline` når kameraet har bilder bakover, og `station` (stasjonen kameraet hører til), så delen kan hente
+  kameraet med kreditering, kilde og deling som på sin egen side.
 - Skallet sender ingenting fra nettleseren med kortene. Favoritter og andre valg henter delen selv for den som er
   logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
   delen et rolig kort som forklarer hvordan man legger dem til.
