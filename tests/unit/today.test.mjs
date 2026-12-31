@@ -103,3 +103,31 @@ test('forsiden deler svaret om personen med menyen: ukjent innlogging er aldri �
   assert.deepEqual(meShared({ state: 'error' }), { me: null, known: false });
   assert.deepEqual(meShared(null), { me: null, known: false });
 });
+
+test('forsiden med widgeter: standard, eget oppsett, nye kort og flytting', async () => {
+  const { cardKey, layoutPref, arrange, moveKey, layoutOf, START } = await import('../../public/today.js');
+  assert.equal(cardKey({ part: 'vaeret', id: 'fav', title: 'Favoritter' }), 'vaeret:fav');
+  assert.equal(cardKey({ part: 'flylogg', id: '', title: 'Mine siste turer' }), 'flylogg:mine-siste-turer');
+  const w = [
+    { key: 'vaeret:dag', priority: 90, hero: true }, { key: 'vaeret:fav', priority: 80 },
+    { key: 'flylogg:turer', priority: 50 }, { key: START, priority: 0 },
+  ];
+  const std = arrange(w);
+  assert.deepEqual(std.shown.map((x) => x.key), ['vaeret:dag', START, 'vaeret:fav', 'flylogg:turer'], 'været først, så Kom i gang');
+  assert.equal(std.hero, 'vaeret:dag');
+  const cam = arrange([...w, { key: 'vaeret:fav-kamera', priority: 101 }, { key: 'vaeret:fav2', priority: 100.5 }]);
+  assert.deepEqual(cam.shown.slice(0, 3).map((x) => x.key), ['vaeret:fav-kamera', START, 'vaeret:fav2'], 'webkamera øverst');
+  assert.equal(cam.hero, null);
+  const lay = layoutPref({ v: { order: ['vaeret:fav', 'vaeret:dag', 'X:y', 'vaeret:fav'], hide: ['flylogg:turer'] } });
+  assert.deepEqual(lay, { order: ['vaeret:fav', 'vaeret:dag'], hide: ['flylogg:turer'] });
+  const own = arrange(w, lay);
+  assert.deepEqual(own.shown.map((x) => x.key), ['vaeret:fav', 'vaeret:dag', START], 'eget oppsett, nye kort etter');
+  assert.deepEqual(own.hidden.map((x) => x.key), ['flylogg:turer']);
+  assert.equal(own.hero, null, 'hero stort bare øverst');
+  assert.equal(layoutPref(null), null);
+  assert.equal(layoutPref({ v: [] }), null);
+  assert.deepEqual(moveKey(['a', 'b', 'c'], 'c', { delta: -1 }), ['a', 'c', 'b']);
+  assert.deepEqual(moveKey(['a', 'b', 'c'], 'a', { delta: -1 }), ['a', 'b', 'c']);
+  assert.deepEqual(moveKey(['a', 'b', 'c'], 'a', { to: 2 }), ['b', 'c', 'a']);
+  assert.deepEqual(layoutOf(['vaeret:fav', 'bad key'], ['flylogg:turer', 'flylogg:turer']), { order: ['vaeret:fav'], hide: ['flylogg:turer'] });
+});

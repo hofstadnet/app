@@ -80,14 +80,27 @@ bruker den ikke.
   logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
   delen et rolig kort som forklarer hvordan man legger dem til.
 - `tone`: `ok`, `warn`, `bad` eller `calm`. Skallet velger fargene.
-- `priority` 0–100 avgjør rekkefølgen i «I dag». Høyst 3 kort per del.
-- Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) kan bli toppfeltet i «I dag», med `action`
+- `priority` 0–100 avgjør rekkefølgen i «I dag» når personen ikke har satt opp forsiden selv. Høyst 3 kort per del.
+- Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) vises stort når det står øverst, med `action`
   (`label`, `href`).
+
+#### Forsiden med widgeter
+
+Hvert kort er en widget personen kan flytte, fjerne og legge til igjen med «Tilpass» på «I dag» (dra i håndtaket,
+eller pilene med tastatur). Nøkkelen er `<del>:<id>`, så gi kortene en fast `id`. Bildene i et kort (webkamera) blir en
+egen widget, `<del>:<id>-kamera`, og uten eget oppsett står webkameraet øverst og stasjonskortet det kom fra rett under:
+været er det viktigste på forsiden. Så kommer «Kom i gang» (nøkkel `hn:start`), og resten etter `priority`.
+
+- Oppsettet lagres i Konto hos den første delen personen har (`PUT <del>/api/konto/prefs/forside` med
+  `{ "v": { "order": [nøkler], "hide": [nøkler] } }`), så det følger personen mellom enheter. «Tilbake til standard»
+  sletter det. Endres tilgangen så en annen del kommer først, starter forsiden fra standard igjen.
+- Kort som ikke står i `order` (nye fra delene), kommer etter dem personen har ordnet, så ingenting nytt forsvinner.
+- Feiler lagringen, blir man stående i Tilpass med en melding.
 
 #### `steps`: «Kom i gang»
 
-`kort` kan også ha `steps` (høyst 5), stegene en ny bruker bør gjøre i delen. Skallet viser dem øverst på «I dag» under
-«Kom i gang», i rekkefølgen delene står i (`order`), med fremdrift og bare neste steg fremhevet.
+`kort` kan også ha `steps` (høyst 5), stegene en ny bruker bør gjøre i delen. Skallet viser dem som widgeten «Kom i gang»
+på «I dag», i rekkefølgen delene står i (`order`): én linje med fremdrift og neste steg, og hele lista under «Alle steg».
 
 ```json
 { "v": 1, "cards": [], "steps": [ { "id": "omrade", "title": "Velg området du flyr i", "label": "Velg område", "href": "flyvaer", "done": false, "note": "…" } ] }

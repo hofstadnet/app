@@ -59,10 +59,19 @@
     </section>
     <!-- Etter innlogging -->
     <section class="today" id="today" hidden>
-      <!-- Kom i gang for en ny bruker (stegene fra delene, app.js) -->
-      <section class="start hn-card" id="start" aria-label="Kom i gang" hidden></section>
-      <div id="hero"></div>
+      <!-- Forsiden er widgeter personen setter opp selv (Tilpass), lagret i Konto (app.js, docs/produkt.md) -->
+      <div class="today-head" id="today-head">
+        <h1>I dag</h1>
+        <button class="btn hn-btn tilpass" type="button" id="tilpass" aria-pressed="false">Tilpass</button>
+      </div>
+      <p class="tilpass-note" id="tilpass-note" hidden>Dra i håndtaket eller bruk pilene. Oppsettet følger deg på alle enhetene dine. <button class="linkbtn" type="button" id="tilpass-reset">Tilbake til standard</button></p>
+      <p class="start-err" id="tilpass-err" role="alert" hidden>Fikk ikke lagret oppsettet nå. Prøv igjen om litt.</p>
       <div class="cards" id="cards"></div>
+      <section class="tilpass-add hn-card" id="tilpass-add" aria-labelledby="tilpass-add-h" hidden>
+        <h2 id="tilpass-add-h">Legg til</h2>
+        <ul></ul>
+        <p class="add-empty note">Alt du har tilgang til, står på forsiden.</p>
+      </section>
       <p class="empty" id="empty" hidden>Ingen kort ennå. Delene får kort etter hvert. Til da finner du alt i menyen.</p>
     </section>
   </main>

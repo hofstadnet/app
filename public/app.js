@@ -1,7 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
 // (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
 // Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
-import { cleanCards, mergeCards, cleanSteps, skipList, pendingSteps, SKIP_KEY, meShared } from './today.js';
+import { cleanCards, cleanSteps, skipList, pendingSteps, SKIP_KEY, meShared, LAYOUT_KEY, START, cardKey, layoutPref, arrange, moveKey, layoutOf } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -220,9 +220,10 @@ const DEMO = {
       stations: [
         { label: 'Prøvestart', tone: 'ok', wind: 4, gust: 6, dir: 315, sectors: [{ from: 280, to: 340, q: 'good' }, { from: 250, to: 280, q: 'marginal' }], fit: 'Rett inn', temp: 3.4, age: '6 min' },
         { label: 'Prøvetopp', tone: 'warn', wind: 9, gust: 14, dir: 0, sectors: [{ from: 180, to: 240, q: 'good' }], fit: 'Utenfor', temp: -1.2, age: '12 min' },
-      ], note: 'Vind (kast) i m/s.' },
+      ], images: [{ id: 'cam1', src: 'icon.svg', label: 'Prøvestart · webkamera' }], note: 'Vind (kast) i m/s.' },
     { id: 'dag', title: 'Flyvær i dag', priority: 90, kind: 'status', tone: 'ok', note: 'Prøvedata: svak vind og termikk fra kl. 12.', hero: true, action: { label: 'Se varselet', href: './' } },
   ] },
+  kunnskap: { v: 1, cards: [] },
   flylogg: { v: 1, cards: [{ id: 'turer', title: 'Turene dine i år', priority: 50, kind: 'stat', value: '12', unit: 'turer', note: 'Prøvedata' }] },
   // ?demo=ny: en helt ny pilot, med «Kom i gang»
   ny: {
@@ -238,6 +239,7 @@ const DEMO = {
         { id: 'klubb', title: 'Bli med i klubben', label: 'Be om å bli med', href: '#/klubb', done: false, note: 'Da ser du klubbens turer og topplister.' },
       ] },
     status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
+    kunnskap: { v: 1, cards: [] },
   },
   status: { v: 1, cards: [{ id: 'drift', title: 'Drift', priority: 20, kind: 'status', tone: 'ok', note: 'Prøvedata: alt virker.' }] },
 };
@@ -259,8 +261,7 @@ const demoSkip = new Map();
 async function loadSkipped(parts) {
   await Promise.all(parts.map(async (id) => {
     if (demo) { skipped.set(id, new Set(demoSkip.get(id) || [])); return; }
-    const { body } = await getJson(`${id}/api/konto/prefs`, 1500, 'no-store');
-    skipped.set(id, new Set(skipList(body?.prefs?.[SKIP_KEY])));
+    skipped.set(id, new Set(skipList((await prefsOf(id))[SKIP_KEY])));
   }));
 }
 
@@ -285,17 +286,55 @@ async function skip(steps) {
   }
 }
 
+function renderStartLine(box, p, error) {
+  const next = p.steps.find((s) => !s.done);
+  const head = el('div', 'start-line-head');
+  const t = el('h2', null, `Kom i gang · ${p.done} av ${p.total}`);
+  const all = el('button', 'linkbtn', 'Alle steg');
+  all.type = 'button';
+  all.setAttribute('aria-expanded', 'false');
+  all.addEventListener('click', () => { startOpen = true; renderStart(); });
+  head.append(t, all);
+  const bar = el('progress', 'start-bar');
+  bar.max = p.total; bar.value = p.done;
+  bar.setAttribute('aria-label', `${p.done} av ${p.total} steg klart`);
+  const row = el('div', 'start-next');
+  const txt = el('span', 'start-next-t');
+  txt.append(tile(next.part), el('span', null, next.title));
+  const go = el('a', 'btn hn-btn sm primary', next.label);
+  go.href = next.href;
+  const later = el('button', 'linkbtn', 'Hopp over');
+  later.type = 'button';
+  later.setAttribute('aria-label', `Hopp over: ${next.title}`);
+  later.addEventListener('click', () => skip([next]));
+  const act = el('div', 'step-act');
+  act.append(go, later);
+  row.append(txt, act);
+  box.replaceChildren(head, bar, row, ...(error ? [el('p', 'start-err', error)] : []));
+  box.hidden = false;
+}
+
+// «Kom i gang» er en widget på forsiden: én linje med neste steg, og hele lista når man åpner den.
+let startOpen = false;
+let startBox = null;
 function renderStart(error = '') {
-  const box = $('start');
+  const box = startBox;
+  if (!box) return;
   const p = pendingSteps(startLists, skipped);
   if (!p) { box.hidden = true; box.replaceChildren(); return; }
+  if (!startOpen) { renderStartLine(box, p, error); return; }
   const head = el('div', 'start-head');
   const txt = el('div');
   txt.append(el('h2', null, 'Kom i gang'), el('p', 'start-sub', `${p.done} av ${p.total} klart. Hvert steg kan hoppes over.`));
   const hide = el('button', 'linkbtn', 'Skjul alt');
   hide.type = 'button';
   hide.addEventListener('click', () => skip(p.steps.filter((s) => !s.done)));
-  head.append(txt, hide);
+  const less = el('button', 'linkbtn', 'Vis mindre');
+  less.type = 'button';
+  less.addEventListener('click', () => { startOpen = false; renderStart(); });
+  const links = el('div', 'start-links');
+  links.append(less, hide);
+  head.append(txt, links);
   const bar = el('progress', 'start-bar');
   bar.max = p.total; bar.value = p.done;
   bar.setAttribute('aria-label', `${p.done} av ${p.total} steg klart`);
@@ -331,6 +370,59 @@ function renderStart(error = '') {
   box.hidden = false;
 }
 
+// ---------- Forsiden med widgeter ----------
+// Kortene fra delene er widgeter personen kan flytte, fjerne og legge til igjen (Tilpass). Bildene i et kort (webkamera)
+// blir en egen widget, så de kan stå for seg. Oppsettet lagres i Konto hos den første delen personen har
+// (api/konto/prefs/forside), så det følger personen mellom enheter. Uten oppsett: været øverst (høyest prioritet).
+let widgets = [];
+let layout = null;
+let editing = false;
+let draft = null;
+let failedParts = [];
+const demoLayout = { v: null };
+const prefsCache = new Map();
+const prefsOf = (id) => {
+  if (!prefsCache.has(id)) prefsCache.set(id, getJson(`${id}/api/konto/prefs`, 1500, 'no-store').then((r) => r.body?.prefs || {}));
+  return prefsCache.get(id);
+};
+const layoutHome = () => mine[0]?.id || null;
+
+async function loadLayout() {
+  if (demo) return layoutPref(demoLayout.v ? { v: demoLayout.v } : null);
+  const home = layoutHome();
+  return home ? layoutPref((await prefsOf(home))[LAYOUT_KEY]) : null;
+}
+
+async function saveLayout(v) {
+  if (demo) { demoLayout.v = v; return true; }
+  const home = layoutHome();
+  if (!home) return false;
+  try {
+    const r = await fetch(`${home}/api/konto/prefs/${LAYOUT_KEY}`, v
+      ? { method: 'PUT', credentials: 'same-origin', redirect: 'manual', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ v }) }
+      : { method: 'DELETE', credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
+    return r.ok;
+  } catch { return false; }
+}
+
+function buildWidgets(cards, hasStart) {
+  const out = [];
+  for (const c of cards) {
+    const key = cardKey(c);
+    // Webkamera for seg øverst, og stasjonskortet det kom fra rett under (været er det viktigste på forsiden). Uten
+    // bilder står kortene etter delenes egen prioritet.
+    const lift = c.images.length ? 100 : 0;
+    if (c.images.length) {
+      out.push({ key: `${key}-kamera`.slice(0, key.indexOf(':') + 41), part: c.part, title: 'Webkamera', priority: c.priority + lift + 1, hero: false,
+        card: { ...c, title: 'Webkamera', kind: 'status', tone: 'calm', note: '', rows: [], stations: [], action: null, value: '' } });
+    }
+    const only = c.images.length && c.kind === 'status' && !c.note ? null : { ...c, images: [] };
+    if (only) out.push({ key, part: c.part, title: c.title, priority: c.priority + lift, hero: c.hero, card: only });
+  }
+  if (hasStart) out.push({ key: START, part: null, title: 'Kom i gang', priority: 0, hero: false });
+  return out;
+}
+
 async function loadToday() {
   const failed = [];
   const steps = [];
@@ -344,17 +436,164 @@ async function loadToday() {
     return cleanCards(p.id, body);
   }));
   startLists = steps;
+  failedParts = failed;
   const open = [...new Set(steps.flat().filter((s) => !s.done).map((s) => s.part))];
-  if (open.length) { await loadSkipped(open); renderStart(); } else renderStart();
-  const { hero, cards } = mergeCards(lists);
-  $('hero').replaceChildren(...(hero ? [cardEl(hero, true)] : []));
-  $('cards').replaceChildren(...cards.map((c) => cardEl(c)));
+  const [lay] = await Promise.all([loadLayout(), open.length ? loadSkipped(open) : null]);
+  layout = lay;
+  widgets = buildWidgets(lists.flat(), Boolean(pendingSteps(startLists, skipped)));
+  renderToday();
+}
+
+function renderToday() {
+  const head = $('today-head');
+  if (editing) return renderEdit();
+  head.querySelector('h1').textContent = 'I dag';
+  $('tilpass').textContent = 'Tilpass';
+  $('tilpass').setAttribute('aria-pressed', 'false');
+  $('tilpass-note').hidden = true;
+  $('tilpass-add').hidden = true;
+  const { shown, hero } = arrange(widgets, layout);
+  const nodes = [];
+  startBox = null;
+  for (const w of shown) {
+    if (w.key === START) {
+      startBox = el('section', 'start hn-card');
+      startBox.setAttribute('aria-label', 'Kom i gang');
+      nodes.push(startBox);
+    } else {
+      const n = cardEl(w.card, w.key === hero);
+      if (w.key === hero) n.classList.add('wide');
+      if (w.card.images.length && !w.card.stations.length && !w.card.rows.length) n.classList.add('cam');
+      nodes.push(n);
+    }
+  }
+  $('cards').replaceChildren(...nodes);
+  renderStart();
   // En del som ikke svarte, er ikke det samme som ingen kort: si hvilke som mangler
-  const any = Boolean(hero || cards.length);
-  $('empty').textContent = failed.length
-    ? `Fikk ikke hentet kortene fra ${failed.join(' og ')} nå. Prøv igjen om litt${any ? '' : ', eller bruk menyen'}.`
-    : EMPTY;
-  $('empty').hidden = any && !failed.length;
+  const any = shown.length > 0;
+  $('empty').textContent = failedParts.length
+    ? `Fikk ikke hentet kortene fra ${failedParts.join(' og ')} nå. Prøv igjen om litt${any ? '' : ', eller bruk menyen'}.`
+    : widgets.length && !any ? 'Du har fjernet alle widgetene. Trykk Tilpass for å legge til igjen.' : EMPTY;
+  $('empty').hidden = any && !failedParts.length;
+}
+
+// Tilpass: lista med det som vises (dra i håndtaket eller bruk pilene, fjern med krysset) og det som kan legges til.
+function renderEdit() {
+  $('today-head').querySelector('h1').textContent = 'Tilpass forsiden';
+  $('tilpass').textContent = 'Ferdig';
+  $('tilpass').setAttribute('aria-pressed', 'true');
+  $('tilpass-note').hidden = false;
+  $('empty').hidden = true;
+  const byKey = new Map(widgets.map((w) => [w.key, w]));
+  const shown = draft.order.map((k) => byKey.get(k)).filter(Boolean);
+  const list = el('ol', 'edit-list');
+  list.setAttribute('aria-label', 'Widgetene på forsiden');
+  shown.forEach((w, i) => list.append(editRow(w, i, shown.length)));
+  $('cards').replaceChildren(list);
+  const add = $('tilpass-add');
+  const hidden = draft.hide.map((k) => byKey.get(k)).filter(Boolean);
+  const ul = add.querySelector('ul');
+  ul.replaceChildren(...hidden.map((w) => {
+    const li = el('li', 'add-row');
+    const t = el('span', 'edit-t');
+    t.append(el('strong', null, w.title), el('span', null, partName(w)));
+    const b = iconBtn('pluss', `Legg til: ${w.title}`, 'add');
+    b.addEventListener('click', () => { draft.hide = draft.hide.filter((k) => k !== w.key); draft.order.push(w.key); renderEdit(); focusRow(w.key); });
+    li.append(w.part ? tile(w.part) : el('span', 'hn-logo pi-tile'), t, b);
+    return li;
+  }));
+  add.querySelector('.add-empty').hidden = hidden.length > 0;
+  add.hidden = false;
+}
+
+const partName = (w) => (w.part ? parts.find((p) => p.id === w.part)?.name || w.part : 'Hofstad.NET');
+const ICON_PATHS = {
+  opp: 'M12 19V5M5 12l7-7 7 7', ned: 'M12 5v14M5 12l7 7 7-7', kryss: 'M6 6l12 12M18 6L6 18', pluss: 'M12 5v14M5 12h14',
+  grep: 'M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01',
+};
+function iconBtn(name, label, cls = '') {
+  const b = el('button', `ibtn ${cls}`.trim());
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'ibtn-i' });
+  svg.append(svgEl('path', { d: ICON_PATHS[name] }));
+  b.append(svg);
+  return b;
+}
+function focusRow(key) { document.querySelector(`.edit-row[data-key="${CSS.escape(key)}"] .ibtn`)?.focus(); }
+
+function editRow(w, i, n) {
+  const li = el('li', 'edit-row hn-card');
+  li.dataset.key = w.key;
+  const grip = el('span', 'grip');
+  grip.setAttribute('aria-hidden', 'true');
+  const g = svgEl('svg', { viewBox: '0 0 24 24', class: 'ibtn-i' }); g.append(svgEl('path', { d: ICON_PATHS.grep })); grip.append(g);
+  const t = el('span', 'edit-t');
+  t.append(el('strong', null, w.title), el('span', null, partName(w)));
+  const up = iconBtn('opp', `Flytt opp: ${w.title}`);
+  up.disabled = i === 0;
+  up.addEventListener('click', () => { draft.order = moveKey(draft.order, w.key, { delta: -1 }); renderEdit(); focusRow(w.key); });
+  const down = iconBtn('ned', `Flytt ned: ${w.title}`);
+  down.disabled = i === n - 1;
+  down.addEventListener('click', () => { draft.order = moveKey(draft.order, w.key, { delta: 1 }); renderEdit(); focusRow(w.key); });
+  const rm = iconBtn('kryss', `Fjern: ${w.title}`, 'rm');
+  rm.addEventListener('click', () => { draft.order = draft.order.filter((k) => k !== w.key); draft.hide.unshift(w.key); renderEdit(); });
+  li.append(grip, w.part ? tile(w.part) : el('span', 'hn-logo pi-tile'), t, up, down, rm);
+  dragOn(grip, li);
+  return li;
+}
+
+// Dra i håndtaket: raden følger fingeren eller musa, og de andre flytter seg. Pilene gjør det samme med tastatur.
+function dragOn(grip, li) {
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const list = li.parentElement;
+    grip.setPointerCapture(e.pointerId);
+    li.classList.add('dragging');
+    const move = (ev) => {
+      const rows = [...list.children].filter((r) => r !== li);
+      const after = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (after) list.insertBefore(li, after); else list.append(li);
+    };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      li.classList.remove('dragging');
+      draft.order = [...list.children].map((r) => r.dataset.key);
+      renderEdit();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up, { once: true });
+    grip.addEventListener('pointercancel', up, { once: true });
+  });
+}
+
+async function toggleEdit() {
+  if (!editing) {
+    const { shown, hidden } = arrange(widgets, layout);
+    draft = { order: shown.map((w) => w.key), hide: hidden.map((w) => w.key) };
+    editing = true;
+    renderToday();
+    return;
+  }
+  const v = layoutOf(draft.order, draft.hide);
+  const btn = $('tilpass');
+  btn.disabled = true;
+  const ok = await saveLayout(v);
+  btn.disabled = false;
+  if (!ok) { $('tilpass-err').hidden = false; return; }
+  $('tilpass-err').hidden = true;
+  layout = layoutPref({ v });
+  editing = false;
+  renderToday();
+}
+
+async function resetLayout() {
+  const ok = await saveLayout(null);
+  if (!ok) { $('tilpass-err').hidden = false; return; }
+  $('tilpass-err').hidden = true;
+  layout = null;
+  editing = false;
+  renderToday();
 }
 
 /** Logoflisen til en del (fellespakken), eller en tom flis når den ikke er lastet. */
@@ -435,6 +674,8 @@ async function start() {
   mine = parts.filter((p) => has.has(p.id));
   $('landing').hidden = true;
   $('today').hidden = false;
+  $('tilpass').addEventListener('click', toggleEdit);
+  $('tilpass-reset').addEventListener('click', resetLayout);
   await loadToday();
 }
 
