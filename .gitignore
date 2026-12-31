@@ -8,7 +8,8 @@ __pycache__/
 .venv/
 
 # Lokalt oppsett
-.claude/
+.claude/*
+!.claude/skills/
 .vscode/
 .idea/
 .DS_Store
