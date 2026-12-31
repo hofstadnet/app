@@ -79,6 +79,9 @@ bruker den ikke.
 - Skallet sender ingenting fra nettleseren med kortene. Favoritter og andre valg henter delen selv for den som er
   logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
   delen et rolig kort som forklarer hvordan man legger dem til.
+- Tid: «I dag» viser kortene som har kommet etter 1,5 s, og legger til kortene fra en del som svarer senere (opptil 8 s)
+  når de kommer, med «Henter kortene fra …» imens. Først når en del ikke har svart på 8 s eller svarer med feil, står
+  det «Fikk ikke hentet kortene fra …». Valgene i Konto (oppsettet og «hoppet over») hentes samtidig med kortene.
 - `tone`: `ok`, `warn`, `bad` eller `calm`. Skallet velger fargene.
 - `priority` 0–100 avgjør rekkefølgen i «I dag» når personen ikke har satt opp forsiden selv. Høyst 3 kort per del.
 - Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) vises stort når det står øverst, med `action`
