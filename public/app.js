@@ -391,30 +391,36 @@ const prefsOf = (id) => {
   }
   return prefsCache.get(id);
 };
-// Oppsettet lagres hos skallet selv (site «app», når Konto får den bindingen) og hos hver del personen har, så det
-// overlever at tilgangen endres eller en del svarer tregt. Det nyeste vinner. '' er skallets egen /api/konto/prefs.
-const layoutHomes = () => ['', ...mine.map((p) => p.id)];
+// Oppsettet lagres hos skallet selv (Konto, site «app», over bindingen i src/konto.js). Eldre kopier hos delene
+// (før bindingen) leses bare når skallet ikke har noe: det nyeste flyttes hit, og kopiene slettes.
 const prefsUrl = (home) => (home ? `${home}/api/konto/prefs` : 'api/konto/prefs');
 let layoutKnown = true;
+const send = (home, method, v) => fetch(`${prefsUrl(home)}/${LAYOUT_KEY}`, {
+  method, credentials: 'same-origin', redirect: 'manual',
+  headers: method === 'PUT' ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+  body: method === 'PUT' ? JSON.stringify({ v }) : undefined,
+}).then((r) => r.ok, () => false);
 
 async function loadLayout() {
   if (demo) { layoutKnown = true; return layoutPref(demoLayout.v ? { v: demoLayout.v } : null); }
-  const all = await Promise.all(layoutHomes().map((h) => prefsOf(h)));
-  const { layout: l, known } = newestLayout(all);
-  layoutKnown = known;
+  const own = await prefsOf('');
+  if (own?.[LAYOUT_KEY]) { layoutKnown = true; return layoutPref(own[LAYOUT_KEY]); }
+  const old = await Promise.all(mine.map((p) => prefsOf(p.id)));
+  const { layout: l } = newestLayout(old);
+  // Uten svar fra skallet lagres ingenting: da kunne standard skrive over et oppsett som finnes.
+  layoutKnown = own !== null;
+  if (own !== null && l) {
+    const best = old.map((p) => p?.[LAYOUT_KEY]).filter(Boolean).sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')))[0];
+    if (await send('', 'PUT', best.v)) mine.forEach((p, i) => { if (old[i]?.[LAYOUT_KEY]) send(p.id, 'DELETE'); });
+  }
   return l;
 }
 
 async function saveLayout(v) {
   if (demo) { demoLayout.v = v.std ? null : v; return true; }
-  const res = await Promise.all(layoutHomes().map(async (home) => {
-    try {
-      const r = await fetch(`${prefsUrl(home)}/${LAYOUT_KEY}`, { method: 'PUT', credentials: 'same-origin', redirect: 'manual', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ v }) });
-      return r.ok;
-    } catch { return false; }
-  }));
-  if (res.some(Boolean)) prefsCache.clear();
-  return res.some(Boolean);
+  const ok = await send('', 'PUT', v);
+  if (ok) prefsCache.clear();
+  return ok;
 }
 
 function buildWidgets(cards, hasStart) {
