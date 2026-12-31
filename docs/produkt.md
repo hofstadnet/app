@@ -93,12 +93,12 @@ været er det viktigste på forsiden. Så kommer «Kom i gang» (nøkkel `hn:sta
 (med «Kom i gang») ser ikke de tomme kortene (rolig status uten tall, rader, stasjoner, bilder eller knapp, som «Ingen
 favoritter ennå»): stegene sier det samme. Det første kortet fra Været står over «Kom i gang», ellers står den øverst.
 
-- Oppsettet lagres i Konto under nøkkelen `forside` (`{ "v": { "order": [nøkler], "hide": [nøkler], "preset"? } }`), hos
-  skallet selv (`api/konto/prefs`, når Konto får bindingen fra app) og hos hver del personen har
-  (`<del>/api/konto/prefs/forside`). Skallet leser alle og bruker det nyeste (`at` fra Konto), så oppsettet overlever at
-  tilgangen endres eller at en del svarer tregt. «Tilbake til standard» lagrer `{ "std": true }`, så det vinner over
-  eldre kopier.
-- Kunne oppsettet ikke leses noe sted, er «Tilpass» sperret, så standard ikke skriver over det personen har.
+- Oppsettet lagres i Konto under nøkkelen `forside` i rommet `app` (`PUT api/konto/prefs/forside` på app, over
+  bindingen til Konto), som `{ "v": { "order": [nøkler], "hide": [nøkler], "preset"? } }`. Det følger personen mellom
+  enheter og avhenger ikke av hvilke deler personen har. «Tilbake til standard» lagrer `{ "std": true }`.
+- Eldre kopier hos delene (`<del>/api/konto/prefs/forside`, fra før bindingen) leses bare når app ikke har noe: den
+  nyeste flyttes til app, og kopiene slettes.
+- Svarer ikke app sin `api/konto/prefs`, er «Tilpass» sperret, så standard ikke skriver over det personen har.
 - Kort som ikke står i `order` (nye fra delene), kommer etter dem personen har ordnet, så ingenting nytt forsvinner. Kort
   som mangler når man lagrer (delen svarte ikke), står igjen i oppsettet der de sto.
 - Ferdige oppsett øverst i Tilpass (`PRESETS` i `public/today.js`): Vær først, Sammenlign steder (bare stasjonskort og
