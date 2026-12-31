@@ -567,7 +567,7 @@ function renderEdit() {
     t.append(el('strong', null, w.title), el('span', null, partName(w)));
     const b = iconBtn('pluss', `Legg til: ${w.title}`, 'add');
     b.addEventListener('click', () => { draft.preset = null; draft.hide = draft.hide.filter((k) => k !== w.key); draft.order.push(w.key); renderEdit(); focusRow(w.key); });
-    li.append(w.part ? tile(w.part) : el('span', 'hn-logo pi-tile'), t, b);
+    li.append(tile(w.part || 'hofstadnet'), t, b);
     return li;
   }));
   add.querySelector('.add-empty').hidden = hidden.length > 0;
@@ -634,7 +634,7 @@ function editRow(w, i, n) {
   down.addEventListener('click', () => { draft.preset = null; draft.order = moveKey(draft.order, w.key, { delta: 1 }); renderEdit(); focusRow(w.key); });
   const rm = iconBtn('kryss', `Fjern: ${w.title}`, 'rm');
   rm.addEventListener('click', () => { draft.preset = null; draft.order = draft.order.filter((k) => k !== w.key); draft.hide.unshift(w.key); renderEdit(); });
-  li.append(grip, w.part ? tile(w.part) : el('span', 'hn-logo pi-tile'), t, up, down, rm);
+  li.append(grip, tile(w.part || 'hofstadnet'), t, up, down, rm);
   dragOn(grip, li);
   return li;
 }
