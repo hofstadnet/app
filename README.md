@@ -34,18 +34,18 @@ nettleseren ── app.hofstad.net ── Worker hofstadnet-app ──┬─ /fl
 
 ## Forsiden og «I dag»
 
-Før innlogging viser forsiden delene og «Logg inn med Google» (`/<første del>/api/login?forsiden=1`, som sender tilbake
+Før innlogging viser forsiden delene og «Logg inn med Google» (`/api/konto/login`, bak Access her, som sender tilbake
 til `/`). Etter innlogging viser `public/app.js` kort fra delene etter [produktkontrakten](docs/produkt.md):
 `<del>/api/produkt/v1/kort` (delen henter favorittene selv fra Konto, ingenting fra nettleseren) og søket i Felles (fellespakken, `konto/shell/v1/search.js`) bruker `<del>/api/produkt/v1/sok?q=`.
 Svarene slås sammen i nettleseren (`public/today.js`): høyst 3 kort per del, ett hero-kort, høyst 8 treff per del. Kortene er widgeter personen setter opp selv med «Tilpass» (flytte, fjerne, legge til), lagret i Konto (`api/konto/prefs/forside`), og uten eget oppsett står webkamera og favorittstasjonene øverst (docs/produkt.md).
 Alt vaskes og vises med `textContent`, og lenker fra en del holdes inne i delens sti. Svarer ikke en del innen 1,5 s,
 vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` viser siden for innlogget uten tilgang, og `/?demo=ny` en ny pilot med «Kom i gang» (docs/produkt.md).
 
-Hvem man er, kommer fra `api/konto/me`, slått opp én gang og delt med toppfeltet og menyen (`mountShell({ me })`), så de aldri er uenige om innloggingen. Skallet spør delene etter tur (Været
-først) og bruker første ja, så en som bare har Flylogg, er innlogget her også. Forsiden har fire tilstander: innlogget
+Hvem man er, kommer fra `api/konto/me`, slått opp én gang og delt med toppfeltet og menyen (`mountShell({ me })`), så de aldri er uenige om innloggingen. Skallet spør Konto direkte (site `app`), og
+den som har minst én del, er innlogget her, også en som bare har Flylogg. Forsiden har fire tilstander: innlogget
 (kort og søk bare fra delene personen har, `sites` i svaret), ikke innlogget (401 eller sendt til innloggingen),
-innlogget uten tilgang (403 fra alle delene, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
-«Prøv igjen»; også når én del feiler og resten sier 403, for det kan være delen personen har). Svarer ikke en del med
+innlogget uten tilgang (403 fra Konto, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
+«Prøv igjen»). Svarer ikke en del med
 kort, står det hvilken, ikke «Ingen kort ennå». Uten fellespakken står reservemenyen på egen linje på smal skjerm. `/?demo=feil` viser den siste. Når man
 er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. Står hintet, skjuler `public/hint.js` (i `<head>`, før første bilde) landingssiden med
 innloggingen til svaret er kommet, og menyen tegnes med en gang, så et bytte til forsiden ikke viser innloggingen først.
@@ -57,13 +57,14 @@ Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del
 Forsiden og kortene bruker klassene fra fellespakken (`hn-hero`, `hn-lead`, `hn-login`, `hn-features`, `hn-card`, `hn-btn`, `hn-foot`). `public/style.css` har bare det som er eget for app.
 
 Toppfeltet, sidemenyen (PC) og bunnmenyen (mobil) kommer fra fellespakken i Konto (`konto/shell/v1/`, hofstadnet/account).
-Skallet har ingen egen binding til Konto. Filene og `/api/konto/me` hentes gjennom delene (`src/konto.js`): Været
-først, så de andre, og første ja gjelder. Access står foran `/api/konto` her (`infra/main.tf`), og Konto sjekker
-JWT-en selv. På forsiden har menyen «Felles» og delene, og skallet henter ingen menyer der. Under `/<del>/` bruker delen
+Skallet har egen binding til Konto (`ACCOUNT`, [beslutning 0004](docs/decisions/0004-direkte-binding-til-konto.md)):
+filene, `/api/konto/me` og `/api/konto/prefs` (forsidens innstillinger, eget rom i Konto) går rett dit med
+`site: 'app'` (`src/konto.js`), og delene spørres ikke. Access står foran `/api/konto` her (`infra/main.tf`), og Konto
+sjekker JWT-en selv og tar e-posten bare derfra. På forsiden har menyen «Felles» og delene, og skallet henter ingen menyer der. Under `/<del>/` bruker delen
 sin egen meny (`api/produkt/v1/meny`). Søk i Felles åpner et søkevindu over siden man står på. Reserven er `/sok`, som sender til forsiden med `?q=`, og
-«Logg inn» går til `/api/login`, som sender samme vei som knappen på forsiden. `/konto/` sender via `/api/konto/side`
-(bak Access) til Konto-siden under første del personen har, og resten av `/api/konto/` brukes bare på delenes egne
-adresser. Svarer ikke Konto, står det enkle toppfeltet i `public/index.html`.
+«Logg inn» går til `/api/login`, som sender til `/api/konto/login` (bak Access) og så til forsiden. `/konto/` sender via
+`/api/konto/side` til Konto-siden under første del personen har, og resten av `/api/konto/` (tokener, eksport, admin)
+brukes bare på delenes egne adresser. Svarer ikke Konto, står det enkle toppfeltet i `public/index.html`.
 
 ## Overgang
 

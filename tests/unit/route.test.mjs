@@ -70,16 +70,13 @@ test('hver del har en binding i wrangler.jsonc, og id-ene er gyldige stier', asy
   assert.equal(new Set(PARTS.map((p) => p.id)).size, PARTS.length);
 });
 
-test('«Logg inn» på forsiden kommer tilbake til forsiden', async () => {
+test('svar fra delens innlogging går ut som de er, også med ?forsiden=1 (gamle lenker)', async () => {
   const { default: worker } = await import('../../src/index.js');
   const env = {
     FLIGHTS: { fetch: async () => new Response(null, { status: 302, headers: { Location: '../' } }) },
     ASSETS: { fetch: async () => new Response('x') },
   };
-  const r = await worker.fetch(new Request('https://app.example.invalid/flylogg/api/login?forsiden=1'), env);
-  assert.equal(r.headers.get('Location'), '/');
-  const r2 = await worker.fetch(new Request('https://app.example.invalid/flylogg/api/login'), env);
-  assert.equal(r2.headers.get('Location'), '../');
+  for (const q of ['?forsiden=1', '']) assert.equal((await worker.fetch(new Request(`https://app.example.invalid/flylogg/api/login${q}`), env)).headers.get('Location'), '../');
 });
 
 test('andre skrivemåter av en stoppet sti slipper ikke gjennom', async () => {

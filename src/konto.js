@@ -1,10 +1,9 @@
 // Fellespakken (toppfelt og meny fra Konto, hofstadnet/account public/shell/v1/) og Konto-svaret på app.hofstad.net.
-// Skallet har ingen egen binding til Konto: filene og /api/konto/me hentes gjennom delene, som har bindingen og sjekker
-// innloggingen (src/konto.js i hver del). Access står foran /api/konto på denne adressen (infra/main.tf), så JWT-en
-// følger med, og Konto sjekker den selv. Konto svarer 403 når personen ikke har delen som spør, så skallet spør delene
-// etter tur (VIA, så resten i rekkefølgen) og bruker første ja. Da ser en som bare har Flylogg, seg selv som innlogget,
-// og Været nede gjør ikke at forsiden mister innloggingen. Konto-siden selv vises under første del som svarer ja.
-// Konto-administrasjonen brukes på delenes egne adresser.
+// Skallet har egen binding til Konto (ACCOUNT) og spør med site «app» (account beslutning 0007): filene, hvem man er
+// (/api/konto/me, innlogget = minst én del) og innstillingene til forsiden (/api/konto/prefs, eget rom i Konto).
+// Access står foran /api/konto på denne adressen (infra/main.tf), så JWT-en følger med, og Konto sjekker den selv og
+// tar e-posten bare derfra. Skallet sender ingen e-post. Konto-siden vises under første del personen har, og
+// Konto-administrasjonen og tokenene brukes på delenes egne adresser.
 
 // Samme filer som delene slipper gjennom: konto/shell/*.js|css, v1/*.js|css og v1/fonts/fonts.css
 export const SHELL = /^\/konto\/shell\/(?:v1\/(?:fonts\/)?)?[a-z0-9-]{1,40}\.(js|css)$/;
@@ -17,20 +16,15 @@ const PAGE = /^\/konto\/(?:[a-z0-9-]{1,40}\/?)?$/;
 /** Stien til Konto-siden fra ?sti=, eller /konto/ når den mangler eller ikke er en kjent form. */
 export const pagePath = (s) => (PAGE.test(String(s || '')) ? String(s) : '/konto/');
 export const VIA = 'vaeret';
+// Rommet den samlede siden har i Konto (account beslutning 0007)
+export const SITE = 'app';
+// «Logg inn»: Access står foran stien, så skallet ser den bare når personen er logget inn, og sender til forsiden
+export const LOGIN = '/api/konto/login';
+// Innstillingene til den samlede siden: lese alle, eller skrive og slette én nøkkel
+const PREFS = /^\/api\/konto\/prefs(?:\/[A-Za-z0-9]{1,40})?$/;
 
-/** Rekkefølgen delene spørres i: VIA først, så resten. */
-export const viaOrder = (parts) => [...parts].sort((a, b) => (a.id === VIA ? -1 : b.id === VIA ? 1 : 0));
-
-/**
- * Svaret skallet gir når ingen del sa ja. 403 bare når alle delene svarte, og minst én sa at personen ikke har den
- * (innlogget uten tilgang): feilet en del, kan det være den personen har, og da er svaret ukjent (503). 401 når en
- * del sa at man ikke er innlogget (samme innlogging for alle delene), ellers 503.
- */
-export function meStatus(statuses) {
-  if (statuses.includes(403) && statuses.every((s) => s === 403 || s === 401)) return 403;
-  if (statuses.includes(401)) return 401;
-  return 503;
-}
+/** Delen Konto-siden vises under: første del i rekkefølgen som personen har, ellers VIA (siden sier selv hva som mangler). */
+export const sidePart = (ordered, sites) => (ordered.find((p) => Array.isArray(sites) && sites.includes(p.id)) || { id: VIA }).id;
 
 const EMPTY_MOUNT = 'export async function mountShell() { return { me: null }; }\n';
 
@@ -46,6 +40,8 @@ export function kontoRoute(pathname) {
   if (SHELL.test(pathname) || FONT.test(pathname)) return { kind: 'shell' };
   if (pathname === ME) return { kind: 'me' };
   if (pathname === SIDE) return { kind: 'side' };
+  if (pathname === LOGIN) return { kind: 'login' };
+  if (PREFS.test(pathname)) return { kind: 'prefs' };
   if (pathname.startsWith('/api/konto/')) return { kind: 'blocked' };
   if (pathname === '/konto' || pathname.startsWith('/konto/')) {
     const path = pathname === '/konto' ? '/konto/' : pathname;

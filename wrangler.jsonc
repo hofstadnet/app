@@ -20,6 +20,8 @@
     { "binding": "FLIGHTS", "service": "flights" },
     { "binding": "WX", "service": "wx" },
     { "binding": "STATUS", "service": "hofstadnet-status" },
-    { "binding": "KNOWLEDGE", "service": "hofstadnet-knowledge" }
+    { "binding": "KNOWLEDGE", "service": "hofstadnet-knowledge" },
+    // Konto (hofstadnet/account): fellespakken, hvem man er og forsidens innstillinger, med site «app» (src/konto.js)
+    { "binding": "ACCOUNT", "service": "hofstadnet-account", "entrypoint": "AccountApi" }
   ]
 }
