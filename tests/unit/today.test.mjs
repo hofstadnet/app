@@ -5,7 +5,7 @@ import { safeHref, cleanCards, mergeCards, cleanSteps, skipList, pendingSteps, m
 test('lenker fra delene holdes inne i delen', () => {
   assert.equal(safeHref('vaeret', 'stasjon/12'), 'vaeret/stasjon/12');
   assert.equal(safeHref('vaeret', '#favoritter'), 'vaeret/#favoritter');
-  for (const bad of ['https://example.invalid/', '//example.invalid', '/flylogg/', 'javascript:alert(1)', '../flylogg/', 'a/../../b', '\\\\x']) {
+  for (const bad of ['https://example.invalid/', '//example.invalid', '/flylogg/', 'javascript:alert(1)', '../flylogg/', 'a/../../b', '\\\\x', 'a/..\\..\\api/konto/x', 'a/%2e%2e/%2E%2e/b', 'a/.\t./b']) {
     assert.equal(safeHref('vaeret', bad), '', bad);
   }
 });
