@@ -35,12 +35,18 @@ export default {
     const svc = env[hit.part.binding];
     if (!svc) return text(503, 'Delen er ikke koblet til');
     const to = inner(url, hit.part, hit.rest, { keepHost: local });
-    const res = await svc.fetch(toPart(to, req));
-    // En side i delen som ikke finnes, og som delen svarer tom eller som tekst på: vis skallets 404-side
-    if (res.status === 404 && req.method === 'GET' && (req.headers.get('Accept') || '').includes('text/html')
-      && !(res.headers.get('Content-Type') || '').includes('text/html') && !hit.rest.startsWith('/api/')) {
-      return notFound(env, url);
+    const page = req.method === 'GET' && (req.headers.get('Accept') || '').includes('text/html') && !hit.rest.startsWith('/api/');
+    let res;
+    // Delen svarer ikke (Workeren feiler eller finnes ikke): en side med «Prøv igjen» i stedet for Cloudflares feilside,
+    // og en kort 503 for API-et, så sidene som spør, viser sin egen melding
+    try { res = await svc.fetch(toPart(to, req)); } catch {
+      return page ? staticPage(env, url, '/503.html', 503) : text(503, 'Delen svarer ikke');
     }
+    // En side i delen som ikke finnes, og som delen svarer tom eller som tekst på: vis skallets 404-side
+    const html = (res.headers.get('Content-Type') || '').includes('text/html');
+    if (res.status === 404 && page && !html) return notFound(env, url);
+    // Feil i delen på en side, uten en egen feilside fra delen: samme side som når delen ikke svarer
+    if (res.status >= 500 && page && !html) return staticPage(env, url, '/503.html', 503);
     const loc = res.headers.get('Location');
     if (!loc) return res;
     const out = new Response(res.body, res);
@@ -49,9 +55,13 @@ export default {
   },
 };
 
-async function notFound(env, url) {
-  const page = await env.ASSETS.fetch(new Request(new URL('/404.html', url)));
-  return new Response(page.body, { status: 404, headers: page.headers });
+const notFound = (env, url) => staticPage(env, url, '/404.html', 404);
+
+async function staticPage(env, url, path, status) {
+  const page = await env.ASSETS.fetch(new Request(new URL(path, url)));
+  const out = new Response(page.body, { status, headers: page.headers });
+  out.headers.set('Cache-Control', 'no-store');
+  return out;
 }
 
 // Forespørselen til delen over bindingen. X-HN-App sier at den kommer fra den samlede siden, så delen ikke sender den

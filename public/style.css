@@ -102,6 +102,7 @@ body { min-height: 100dvh; }
 .noaccess h1 { margin: 0; color: var(--ink, #E8F0F4); font: 700 clamp(22px, 3vw, 30px)/1.15 var(--display, 'Inter Tight', sans-serif); }
 .noaccess p { margin: 0; }
 .noaccess p a { color: inherit; }
+.noaccess-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* iOS zoomer inn når et felt med skrift under 16 px får fokus. På berøringsskjermer har feltene derfor minst 16 px.
    Zooming sperres ikke (viewport uten maximum-scale), så siden kan fortsatt forstørres. */

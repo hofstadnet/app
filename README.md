@@ -53,7 +53,7 @@ kort, står det hvilken, ikke «Ingen kort ennå». Uten fellespakken står rese
 er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. Står hintet, skjuler `public/hint.js` (i `<head>`, før første bilde) landingssiden med
 innloggingen til svaret er kommet, og menyen tegnes med en gang, så et bytte til forsiden ikke viser innloggingen først.
 Er man ikke innlogget likevel, kommer landingssiden når svaret er der (eller etter 6 sekunder). «Logg ut» rydder også lokale data om brukeren som delene har meldt fra om (`local.js` i fellespakken), før Access logger ut.
-Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om. Siden får samme toppfelt fra fellespakken som forsiden uten innlogging (`public/nf.js`).
+Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om. Siden får samme toppfelt fra fellespakken som forsiden uten innlogging (`public/nf.js`). Svarer ikke en del, eller svarer den med feil uten egen feilside på en side nettleseren ber om, kommer `public/503.html` med «Prøv igjen», «Til forsiden» og Status; API-et under delen får 503.
 
 ## Toppfelt og meny
 

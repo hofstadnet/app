@@ -141,6 +141,32 @@ test('en side i delen som ikke finnes, gir skallets 404-side i nettleseren', asy
   assert.equal(asked, null);
 });
 
+test('en del som ikke svarer eller feiler, gir en side med Prøv igjen, og 503 til API-et', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  let asked = null;
+  const assets = { fetch: async (r) => { asked = new URL(r.url).pathname; return new Response('<h1>Svarer ikke</h1>', { headers: { 'Content-Type': 'text/html' } }); } };
+  const html = { Accept: 'text/html,*/*' };
+  const down = { fetch: async () => { throw new Error('Worker finnes ikke'); } };
+  let r = await worker.fetch(new Request('https://app.example.invalid/vaeret/', { headers: html }), { WX: down, ASSETS: assets }, {});
+  assert.equal(r.status, 503);
+  assert.equal(asked, '/503.html');
+  assert.equal(r.headers.get('Cache-Control'), 'no-store');
+  asked = null;
+  r = await worker.fetch(new Request('https://app.example.invalid/vaeret/api/v1/stations', { headers: html }), { WX: down, ASSETS: assets }, {});
+  assert.equal(r.status, 503);
+  assert.equal(asked, null);
+  // Feil i delen: en side uten egen HTML gir samme side, men delens egen feilside og API-svar går gjennom
+  const fail = (type) => ({ fetch: async () => new Response('feil', { status: 500, headers: { 'Content-Type': type } }) });
+  r = await worker.fetch(new Request('https://app.example.invalid/vaeret/', { headers: html }), { WX: fail('text/plain'), ASSETS: assets }, {});
+  assert.equal(r.status, 503);
+  asked = null;
+  r = await worker.fetch(new Request('https://app.example.invalid/vaeret/', { headers: html }), { WX: fail('text/html'), ASSETS: assets }, {});
+  assert.equal(r.status, 500);
+  assert.equal(asked, null);
+  r = await worker.fetch(new Request('https://app.example.invalid/vaeret/api/x', { headers: html }), { WX: fail('application/json'), ASSETS: assets }, {});
+  assert.equal(r.status, 500);
+});
+
 test('forespørselen til delen sier at den kommer fra den samlede siden', async () => {
   const { default: worker } = await import('../../src/index.js');
   let seen = null;
