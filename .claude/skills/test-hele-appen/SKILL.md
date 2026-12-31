@@ -65,7 +65,8 @@ Fallgruver:
 - Tabellene lages ved første kall. Kall API-et til delen én gang før du legger inn testdata med
   `npx wrangler d1 execute <db> --local --persist-to /tmp/stack/st-<del> --file <fil>`.
 - Stopp stakken før nettlesertestene i et repo. Ellers binder testene seg til de lokale tjenestene, og noen feiler.
-- Skal flere agenter teste samtidig, startes stakken én gang. Ingen andre stopper den. En ekstra kopi av en del går på en
+- Skal flere agenter teste samtidig, startes stakken én gang. Ingen andre stopper den. Skriptet over dreper alle `wrangler dev`, også
+  en annen agents. En ekstra kopi av en del går på en
   ledig port (4360–4399) med egen `--persist-to`, og et annet Worker-navn (`--name`) så den ikke tar over bindingen.
 
 ## 2. Testdata
@@ -91,6 +92,24 @@ på mobil (390 px), iPad (1024 px) og PC, i mørk og lys visning:
 - Lenker går ikke ut av den samlede siden (`/flylogg/` til egen adresse), og ingen sider gir 404.
 - Konsollen: ingen feil, ingen CSP-brudd, ingen 4xx eller 5xx i nettverket.
 - Det som er stoppet under app (token, admin, MCP), sier hvor det finnes, i stedet for å feile stille.
+
+Prøv på hver side også:
+
+- **Tilbake med et åpent vindu** (dialog, fullskjerm): vinduet skal ikke bli liggende over neste side.
+- **Tregt nett** og **en tjeneste som er nede**: siden viser at den laster, og skiller «ingen tilgang» (403) fra
+  «svarer ikke» (503), så den ikke ser utlogget ut.
+- **Knapper som klippes**: sjekk at hver knapp ligger innenfor kortet sitt. En sjekk av bredden på hele dokumentet
+  finner ikke det.
+
+Test en del alene og også med hele stakken koblet sammen. Uten Konto mangler menyen og deleknappene, og det ser ut som
+feil som ikke finnes i drift.
+
+Fallgruver i nettleserskriptene:
+
+- `page.goto` til samme adresse med bare en annen `#` bytter ikke side i appen. Gå via en annen side, ellers blir
+  vinduer stående og alle stegene etter feiler.
+- «Klar» er en bestemt selector per side (for eksempel `#list tbody tr` eller `#v3d canvas`), ikke at teksten står
+  stille. Lister som tegnes i bolker og sider med lite tekst gir ellers tider som ikke stemmer.
 
 ## 4. Like funksjoner virker likt
 
@@ -118,6 +137,7 @@ så forskjellene kan sammenlignes:
 - Treg og nede: `page.route` på kallene til én del, med 3 s forsinkelse eller 503. Resten av siden skal vises først.
 - Vent ikke på `networkidle`: et kall som svarer 404 uten at siden leser svaret, holder nettet «opptatt» i Chromium.
 - Søket i fellespakken er en `<dialog>` i toppsjiktet. Den har `offsetParent` null selv når den vises; sjekk `[open]`.
+- Kjør én nettleser om gangen når du måler: flere roller samtidig på en liten maskin gir tall som er 3–5 ganger for høye.
 - Grenser: under 1 s på PC og 2 s på mobil til innholdet, under 4 s når én del er treg.
 
 ## 5. Rapporten
