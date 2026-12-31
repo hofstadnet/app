@@ -1,7 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
 // (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
 // Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
-import { cleanCards, cleanSteps, skipList, pendingSteps, SKIP_KEY, meShared, LAYOUT_KEY, START, cardKey, layoutPref, arrange, moveKey, layoutOf } from './today.js';
+import { cleanCards, cleanSteps, skipList, pendingSteps, SKIP_KEY, meShared, LAYOUT_KEY, START, cardKey, layoutPref, arrange, moveKey, layoutOf, STANDARD, newestLayout, keepMissing, emptyCard, PRESETS, presetLayout } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -261,7 +261,7 @@ const demoSkip = new Map();
 async function loadSkipped(parts) {
   await Promise.all(parts.map(async (id) => {
     if (demo) { skipped.set(id, new Set(demoSkip.get(id) || [])); return; }
-    skipped.set(id, new Set(skipList((await prefsOf(id))[SKIP_KEY])));
+    skipped.set(id, new Set(skipList((await prefsOf(id))?.[SKIP_KEY])));
   }));
 }
 
@@ -381,28 +381,40 @@ let draft = null;
 let failedParts = [];
 const demoLayout = { v: null };
 const prefsCache = new Map();
+// null når lesingen feilet (delen svarte ikke, eller tilgangen er borte), så det ikke forveksles med «ingenting lagret».
 const prefsOf = (id) => {
-  if (!prefsCache.has(id)) prefsCache.set(id, getJson(`${id}/api/konto/prefs`, 1500, 'no-store').then((r) => r.body?.prefs || {}));
+  if (!prefsCache.has(id)) {
+    prefsCache.set(id, getJson(`${id}/api/konto/prefs`, 1500, 'no-store').then((r) => {
+      const p = r?.body?.prefs;
+      return p && typeof p === 'object' && !Array.isArray(p) ? p : null;
+    }).catch(() => null));
+  }
   return prefsCache.get(id);
 };
-const layoutHome = () => mine[0]?.id || null;
+// Oppsettet lagres hos skallet selv (site «app», når Konto får den bindingen) og hos hver del personen har, så det
+// overlever at tilgangen endres eller en del svarer tregt. Det nyeste vinner. '' er skallets egen /api/konto/prefs.
+const layoutHomes = () => ['', ...mine.map((p) => p.id)];
+const prefsUrl = (home) => (home ? `${home}/api/konto/prefs` : 'api/konto/prefs');
+let layoutKnown = true;
 
 async function loadLayout() {
-  if (demo) return layoutPref(demoLayout.v ? { v: demoLayout.v } : null);
-  const home = layoutHome();
-  return home ? layoutPref((await prefsOf(home))[LAYOUT_KEY]) : null;
+  if (demo) { layoutKnown = true; return layoutPref(demoLayout.v ? { v: demoLayout.v } : null); }
+  const all = await Promise.all(layoutHomes().map((h) => prefsOf(h)));
+  const { layout: l, known } = newestLayout(all);
+  layoutKnown = known;
+  return l;
 }
 
 async function saveLayout(v) {
-  if (demo) { demoLayout.v = v; return true; }
-  const home = layoutHome();
-  if (!home) return false;
-  try {
-    const r = await fetch(`${home}/api/konto/prefs/${LAYOUT_KEY}`, v
-      ? { method: 'PUT', credentials: 'same-origin', redirect: 'manual', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ v }) }
-      : { method: 'DELETE', credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
-    return r.ok;
-  } catch { return false; }
+  if (demo) { demoLayout.v = v.std ? null : v; return true; }
+  const res = await Promise.all(layoutHomes().map(async (home) => {
+    try {
+      const r = await fetch(`${prefsUrl(home)}/${LAYOUT_KEY}`, { method: 'PUT', credentials: 'same-origin', redirect: 'manual', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ v }) });
+      return r.ok;
+    } catch { return false; }
+  }));
+  if (res.some(Boolean)) prefsCache.clear();
+  return res.some(Boolean);
 }
 
 function buildWidgets(cards, hasStart) {
@@ -413,11 +425,11 @@ function buildWidgets(cards, hasStart) {
     // bilder står kortene etter delenes egen prioritet.
     const lift = c.images.length ? 100 : 0;
     if (c.images.length) {
-      out.push({ key: `${key}-kamera`.slice(0, key.indexOf(':') + 41), part: c.part, title: 'Webkamera', priority: c.priority + lift + 1, hero: false,
+      out.push({ key: `${key}-kamera`.slice(0, key.indexOf(':') + 41), part: c.part, title: 'Webkamera', priority: c.priority + lift + 1, hero: false, cam: true,
         card: { ...c, title: 'Webkamera', kind: 'status', tone: 'calm', note: '', rows: [], stations: [], action: null, value: '' } });
     }
     const only = c.images.length && c.kind === 'status' && !c.note ? null : { ...c, images: [] };
-    if (only) out.push({ key, part: c.part, title: c.title, priority: c.priority + lift, hero: c.hero, card: only });
+    if (only) out.push({ key, part: c.part, title: c.title, priority: c.priority + lift, hero: c.hero, places: c.stations.length > 0, empty: emptyCard(c), card: only });
   }
   if (hasStart) out.push({ key: START, part: null, title: 'Kom i gang', priority: 0, hero: false });
   return out;
@@ -450,6 +462,9 @@ function renderToday() {
   head.querySelector('h1').textContent = 'I dag';
   $('tilpass').textContent = 'Tilpass';
   $('tilpass').setAttribute('aria-pressed', 'false');
+  // Kunne ikke oppsettet leses fra noe sted, lagres det ikke heller: ellers ville standard skrive over det personen har.
+  $('tilpass').disabled = !layoutKnown;
+  $('tilpass').title = layoutKnown ? '' : 'Fikk ikke hentet oppsettet ditt nå. Prøv igjen om litt.';
   $('tilpass-note').hidden = true;
   $('tilpass-add').hidden = true;
   const { shown, hero } = arrange(widgets, layout);
@@ -469,6 +484,7 @@ function renderToday() {
   }
   $('cards').replaceChildren(...nodes);
   renderStart();
+  masonry();
   // En del som ikke svarte, er ikke det samme som ingen kort: si hvilke som mangler
   const any = shown.length > 0;
   $('empty').textContent = failedParts.length
@@ -478,6 +494,20 @@ function renderToday() {
 }
 
 // Tilpass: lista med det som vises (dra i håndtaket eller bruk pilene, fjern med krysset) og det som kan legges til.
+// Murverk på brede skjermer: hvert kort tar så mange rader på 4 px som høyden trenger, så kortene pakkes uten hull
+// under de korte. Følger med når bilder lastes eller teksten brytes på nytt (ResizeObserver). Én kolonne: vanlig flyt.
+let masonObs = null;
+function masonry() {
+  const box = $('cards');
+  masonObs?.disconnect();
+  box.classList.remove('mason');
+  if (editing || typeof ResizeObserver !== 'function') return;
+  const fit = (n) => { n.style.gridRowEnd = `span ${Math.max(1, Math.ceil((n.getBoundingClientRect().height + 16) / 4))}`; };
+  box.classList.add('mason');
+  masonObs = new ResizeObserver((entries) => { for (const e of entries) fit(e.target); });
+  for (const n of box.children) { fit(n); masonObs.observe(n); }
+}
+
 function renderEdit() {
   $('today-head').querySelector('h1').textContent = 'Tilpass forsiden';
   $('tilpass').textContent = 'Ferdig';
@@ -489,7 +519,9 @@ function renderEdit() {
   const list = el('ol', 'edit-list');
   list.setAttribute('aria-label', 'Widgetene på forsiden');
   shown.forEach((w, i) => list.append(editRow(w, i, shown.length)));
-  $('cards').replaceChildren(list);
+  masonObs?.disconnect();
+  $('cards').classList.remove('mason');
+  $('cards').replaceChildren(presetPicker(), list);
   const add = $('tilpass-add');
   const hidden = draft.hide.map((k) => byKey.get(k)).filter(Boolean);
   const ul = add.querySelector('ul');
@@ -498,12 +530,40 @@ function renderEdit() {
     const t = el('span', 'edit-t');
     t.append(el('strong', null, w.title), el('span', null, partName(w)));
     const b = iconBtn('pluss', `Legg til: ${w.title}`, 'add');
-    b.addEventListener('click', () => { draft.hide = draft.hide.filter((k) => k !== w.key); draft.order.push(w.key); renderEdit(); focusRow(w.key); });
+    b.addEventListener('click', () => { draft.preset = null; draft.hide = draft.hide.filter((k) => k !== w.key); draft.order.push(w.key); renderEdit(); focusRow(w.key); });
     li.append(w.part ? tile(w.part) : el('span', 'hn-logo pi-tile'), t, b);
     return li;
   }));
   add.querySelector('.add-empty').hidden = hidden.length > 0;
   add.hidden = false;
+}
+
+// Ferdige oppsett (today.js PRESETS) øverst i Tilpass. «Eget oppsett» er det personen har satt sammen selv.
+function presetPicker() {
+  const box = el('div', 'presets');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Ferdige oppsett');
+  const chip = (id, name, note) => {
+    const b = el('button', 'preset');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String((draft.preset || null) === id));
+    b.append(el('strong', null, name), el('span', null, note));
+    return b;
+  };
+  for (const p of PRESETS) {
+    const b = chip(p.id, p.name, p.note);
+    b.addEventListener('click', () => {
+      const l = presetLayout(p.id, widgets);
+      draft = { order: [...l.order], hide: [...l.hide], preset: p.id };
+      renderEdit();
+      document.querySelector(`.preset[aria-pressed="true"]`)?.focus();
+    });
+    box.append(b);
+  }
+  const own = chip(null, 'Eget oppsett', 'Flytt, fjern og legg til selv');
+  own.addEventListener('click', () => { draft.preset = null; renderEdit(); document.querySelector('.preset[aria-pressed="true"]')?.focus(); });
+  box.append(own);
+  return box;
 }
 
 const partName = (w) => (w.part ? parts.find((p) => p.id === w.part)?.name || w.part : 'Hofstad.NET');
@@ -532,12 +592,12 @@ function editRow(w, i, n) {
   t.append(el('strong', null, w.title), el('span', null, partName(w)));
   const up = iconBtn('opp', `Flytt opp: ${w.title}`);
   up.disabled = i === 0;
-  up.addEventListener('click', () => { draft.order = moveKey(draft.order, w.key, { delta: -1 }); renderEdit(); focusRow(w.key); });
+  up.addEventListener('click', () => { draft.preset = null; draft.order = moveKey(draft.order, w.key, { delta: -1 }); renderEdit(); focusRow(w.key); });
   const down = iconBtn('ned', `Flytt ned: ${w.title}`);
   down.disabled = i === n - 1;
-  down.addEventListener('click', () => { draft.order = moveKey(draft.order, w.key, { delta: 1 }); renderEdit(); focusRow(w.key); });
+  down.addEventListener('click', () => { draft.preset = null; draft.order = moveKey(draft.order, w.key, { delta: 1 }); renderEdit(); focusRow(w.key); });
   const rm = iconBtn('kryss', `Fjern: ${w.title}`, 'rm');
-  rm.addEventListener('click', () => { draft.order = draft.order.filter((k) => k !== w.key); draft.hide.unshift(w.key); renderEdit(); });
+  rm.addEventListener('click', () => { draft.preset = null; draft.order = draft.order.filter((k) => k !== w.key); draft.hide.unshift(w.key); renderEdit(); });
   li.append(grip, w.part ? tile(w.part) : el('span', 'hn-logo pi-tile'), t, up, down, rm);
   dragOn(grip, li);
   return li;
@@ -558,7 +618,8 @@ function dragOn(grip, li) {
     const up = () => {
       grip.removeEventListener('pointermove', move);
       li.classList.remove('dragging');
-      draft.order = [...list.children].map((r) => r.dataset.key);
+      const now = [...list.children].map((r) => r.dataset.key);
+      if (now.join() !== draft.order.join()) { draft.preset = null; draft.order = now; }
       renderEdit();
     };
     grip.addEventListener('pointermove', move);
@@ -570,12 +631,14 @@ function dragOn(grip, li) {
 async function toggleEdit() {
   if (!editing) {
     const { shown, hidden } = arrange(widgets, layout);
-    draft = { order: shown.map((w) => w.key), hide: hidden.map((w) => w.key) };
+    draft = { order: shown.map((w) => w.key), hide: hidden.map((w) => w.key), preset: layout?.preset || null };
     editing = true;
     renderToday();
     return;
   }
-  const v = layoutOf(draft.order, draft.hide);
+  // Et ferdig oppsett regnes ut på nytt hver gang. Et eget beholder kortene som ikke kom med nå (F13).
+  const kept = draft.preset ? draft : keepMissing(layout, draft.order, draft.hide);
+  const v = layoutOf(kept.order, kept.hide, draft.preset);
   const btn = $('tilpass');
   btn.disabled = true;
   const ok = await saveLayout(v);
@@ -588,7 +651,7 @@ async function toggleEdit() {
 }
 
 async function resetLayout() {
-  const ok = await saveLayout(null);
+  const ok = await saveLayout(STANDARD);
   if (!ok) { $('tilpass-err').hidden = false; return; }
   $('tilpass-err').hidden = true;
   layout = null;

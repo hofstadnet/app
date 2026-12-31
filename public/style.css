@@ -25,7 +25,7 @@ h1, h2 { font-family: var(--display, 'Inter Tight', Inter, sans-serif); color: v
 
 /* «I dag» bruker mer av bredden på store skjermer, forsiden og feilsidene er smalere */
 :root { --app-w: 1100px; }
-body:has(#today:not([hidden])) { --app-w: 1600px; }
+body:has(#today:not([hidden])) { --app-w: 2400px; }
 main { max-width: var(--app-w); box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
 .foot { width: min(var(--app-w) - 2 * clamp(16px, 4vw, 40px), calc(100% - 2 * clamp(16px, 4vw, 40px))); margin: 0 auto 24px; padding: 16px 0; border-top: 1px solid var(--rule, #22323C); color: var(--text, #C2D0D8); font-size: 12.5px; }
 .foot a { color: inherit; }
@@ -52,7 +52,11 @@ a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align
 
 /* Etter innlogging: «I dag» */
 .today { display: grid; gap: 16px; }
-.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); align-items: start; }
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); align-items: start; }
+/* Murverk: skallet setter grid-row-end: span N etter høyden på kortet (app.js masonry), så korte kort ikke lager hull */
+.cards.mason { grid-auto-rows: 4px; row-gap: 0; }
+.cards.mason > * { margin-bottom: 16px; }
+@media (min-width: 1200px) { .cards > .cam { grid-column: span 2; } }
 .card { display: flex; flex-direction: column; gap: 10px; }
 .card-head { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .card-head > :first-child { grid-row: span 2; }
@@ -144,7 +148,7 @@ body { min-height: 100dvh; }
 a.st-main:hover .st-label, a.st-main:focus-visible .st-label { text-decoration: underline; }
 a.st-main:focus-visible { outline: 2px solid var(--primary, #C8F238); outline-offset: 2px; border-radius: 8px; }
 .st-name { display: grid; min-width: 0; }
-.st-label { color: var(--ink, #E8F0F4); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-label { color: var(--ink, #E8F0F4); font-weight: 650; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .st-line { color: var(--soft, #8FA2AE); font-size: .84rem; line-height: 1.35; }
 .st-line > span { white-space: nowrap; }
 .st-flag { color: var(--warn, #F7C66B); font-size: .8rem; }
@@ -207,3 +211,9 @@ a.image:hover, a.image:focus-visible { outline: 2px solid var(--primary, #C8F238
 .add-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
 .add-row + .add-row { border-top: 1px solid var(--line, #1B2932); }
 @media (max-width: 520px) { .edit-row { grid-template-columns: auto minmax(0, 1fr) auto auto auto; } .edit-row .hn-logo, .edit-row .pi-tile { display: none; } }
+/* Ferdige oppsett øverst i Tilpass */
+.presets { grid-column: 1 / -1; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); max-width: 720px; margin-bottom: 6px; }
+.preset { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule, #22323C); background: var(--hn-card, rgb(255 255 255 / .03)); color: var(--text, #C2D0D8); font: inherit; font-size: .82rem; cursor: pointer; min-height: 44px; }
+.preset strong { color: var(--ink, #E8F0F4); font-size: .92rem; }
+.preset[aria-pressed="true"] { border-color: var(--accent, #C8F238); box-shadow: 0 0 0 1px var(--accent, #C8F238) inset; }
+.preset:focus-visible { outline: 2px solid var(--accent, #C8F238); outline-offset: 2px; }

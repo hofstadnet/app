@@ -89,13 +89,24 @@ bruker den ikke.
 Hvert kort er en widget personen kan flytte, fjerne og legge til igjen med «Tilpass» på «I dag» (dra i håndtaket,
 eller pilene med tastatur). Nøkkelen er `<del>:<id>`, så gi kortene en fast `id`. Bildene i et kort (webkamera) blir en
 egen widget, `<del>:<id>-kamera`, og uten eget oppsett står webkameraet øverst og stasjonskortet det kom fra rett under:
-været er det viktigste på forsiden. Så kommer «Kom i gang» (nøkkel `hn:start`), og resten etter `priority`.
+været er det viktigste på forsiden. Så kommer «Kom i gang» (nøkkel `hn:start`), og resten etter `priority`. En ny pilot
+(med «Kom i gang») ser ikke de tomme kortene (rolig status uten tall, rader, stasjoner, bilder eller knapp, som «Ingen
+favoritter ennå»): stegene sier det samme. Det første kortet fra Været står over «Kom i gang», ellers står den øverst.
 
-- Oppsettet lagres i Konto hos den første delen personen har (`PUT <del>/api/konto/prefs/forside` med
-  `{ "v": { "order": [nøkler], "hide": [nøkler] } }`), så det følger personen mellom enheter. «Tilbake til standard»
-  sletter det. Endres tilgangen så en annen del kommer først, starter forsiden fra standard igjen.
-- Kort som ikke står i `order` (nye fra delene), kommer etter dem personen har ordnet, så ingenting nytt forsvinner.
+- Oppsettet lagres i Konto under nøkkelen `forside` (`{ "v": { "order": [nøkler], "hide": [nøkler], "preset"? } }`), hos
+  skallet selv (`api/konto/prefs`, når Konto får bindingen fra app) og hos hver del personen har
+  (`<del>/api/konto/prefs/forside`). Skallet leser alle og bruker det nyeste (`at` fra Konto), så oppsettet overlever at
+  tilgangen endres eller at en del svarer tregt. «Tilbake til standard» lagrer `{ "std": true }`, så det vinner over
+  eldre kopier.
+- Kunne oppsettet ikke leses noe sted, er «Tilpass» sperret, så standard ikke skriver over det personen har.
+- Kort som ikke står i `order` (nye fra delene), kommer etter dem personen har ordnet, så ingenting nytt forsvinner. Kort
+  som mangler når man lagrer (delen svarte ikke), står igjen i oppsettet der de sto.
+- Ferdige oppsett øverst i Tilpass (`PRESETS` i `public/today.js`): Vær først, Sammenlign steder (bare stasjonskort og
+  webkamera), Enkel (ett kort fra Været og ett fra Flylogg) og Flylogg først. Et valgt oppsett lagres som `preset` og
+  regnes ut fra kortene hver gang. Flytter personen noe selv, blir det «Eget oppsett».
 - Feiler lagringen, blir man stående i Tilpass med en melding.
+- På brede skjermer bruker «I dag» hele bredden, og kortene pakkes som murverk (hver tar så mange rader på 4 px som
+  høyden trenger), så korte kort ikke lager hull. Webkameraet tar to kolonner fra 1200 px.
 
 #### `steps`: «Kom i gang»
 

@@ -109,13 +109,13 @@ test('forsiden med widgeter: standard, eget oppsett, nye kort og flytting', asyn
   assert.equal(cardKey({ part: 'vaeret', id: 'fav', title: 'Favoritter' }), 'vaeret:fav');
   assert.equal(cardKey({ part: 'flylogg', id: '', title: 'Mine siste turer' }), 'flylogg:mine-siste-turer');
   const w = [
-    { key: 'vaeret:dag', priority: 90, hero: true }, { key: 'vaeret:fav', priority: 80 },
+    { key: 'vaeret:dag', part: 'vaeret', priority: 90, hero: true }, { key: 'vaeret:fav', part: 'vaeret', priority: 80 },
     { key: 'flylogg:turer', priority: 50 }, { key: START, priority: 0 },
   ];
   const std = arrange(w);
   assert.deepEqual(std.shown.map((x) => x.key), ['vaeret:dag', START, 'vaeret:fav', 'flylogg:turer'], 'været først, så Kom i gang');
   assert.equal(std.hero, 'vaeret:dag');
-  const cam = arrange([...w, { key: 'vaeret:fav-kamera', priority: 101 }, { key: 'vaeret:fav2', priority: 100.5 }]);
+  const cam = arrange([...w, { key: 'vaeret:fav-kamera', part: 'vaeret', priority: 101 }, { key: 'vaeret:fav2', part: 'vaeret', priority: 100.5 }]);
   assert.deepEqual(cam.shown.slice(0, 3).map((x) => x.key), ['vaeret:fav-kamera', START, 'vaeret:fav2'], 'webkamera øverst');
   assert.equal(cam.hero, null);
   const lay = layoutPref({ v: { order: ['vaeret:fav', 'vaeret:dag', 'X:y', 'vaeret:fav'], hide: ['flylogg:turer'] } });
@@ -130,4 +130,53 @@ test('forsiden med widgeter: standard, eget oppsett, nye kort og flytting', asyn
   assert.deepEqual(moveKey(['a', 'b', 'c'], 'a', { delta: -1 }), ['a', 'b', 'c']);
   assert.deepEqual(moveKey(['a', 'b', 'c'], 'a', { to: 2 }), ['b', 'c', 'a']);
   assert.deepEqual(layoutOf(['vaeret:fav', 'bad key'], ['flylogg:turer', 'flylogg:turer']), { order: ['vaeret:fav'], hide: ['flylogg:turer'] });
+});
+
+test('forsiden: oppsettet fra flere steder, kort som mangler, tomme kort og standard', async () => {
+  const { arrange, newestLayout, keepMissing, emptyCard, layoutPref, STANDARD, START } = await import('../../public/today.js');
+  const a = { forside: { v: { order: ['vaeret:fav'], hide: [] }, at: '2026-12-30T10:00:00Z' } };
+  const b = { forside: { v: { order: ['flylogg:turer'], hide: ['vaeret:fav'] }, at: '2026-12-31T10:00:00Z' } };
+  assert.deepEqual(newestLayout([a, null, b]), { layout: { order: ['flylogg:turer'], hide: ['vaeret:fav'] }, known: true }, 'nyeste vinner');
+  assert.deepEqual(newestLayout([null, null]), { layout: null, known: false }, 'ingen svar er ikke det samme som ingenting lagret');
+  assert.deepEqual(newestLayout([{}]), { layout: null, known: true });
+  const std = { forside: { v: STANDARD, at: '2027-01-01T00:00:00Z' } };
+  assert.equal(newestLayout([a, std]).layout, null, 'Tilbake til standard vinner over eldre kopier');
+  assert.equal(layoutPref({ v: STANDARD }), null);
+  // Flylogg svarte ikke: kortet derfra skal stå igjen der det sto, og det skjulte forblir skjult
+  const old = { order: ['vaeret:kam', 'flylogg:turer', 'vaeret:fav'], hide: ['flylogg:stats'] };
+  assert.deepEqual(keepMissing(old, ['vaeret:fav', 'vaeret:kam'], []), { order: ['vaeret:fav', 'vaeret:kam', 'flylogg:turer'], hide: ['flylogg:stats'] });
+  assert.deepEqual(keepMissing(null, ['a:b'], ['c:d']), { order: ['a:b'], hide: ['c:d'] });
+  assert.ok(emptyCard({ kind: 'status', tone: 'calm', value: '', rows: [], stations: [], images: [], action: null, note: 'Ingen favoritter ennå' }));
+  assert.ok(!emptyCard({ kind: 'status', tone: 'calm', value: '', rows: [{ label: 'x', value: 'y' }], stations: [], images: [] }));
+  assert.ok(!emptyCard({ kind: 'status', tone: 'calm', value: '', rows: [], stations: [], images: [], action: { label: 'Legg til', href: 'x' } }));
+  // Ny pilot: været først, så Kom i gang, uten tomme kort
+  const w = [{ key: 'vaeret:dag', part: 'vaeret', priority: 90 }, { key: 'vaeret:fav', part: 'vaeret', priority: 80, empty: true }, { key: 'flylogg:turer', priority: 50, empty: true }, { key: START, priority: 0 }];
+  const n = arrange(w);
+  assert.deepEqual(n.shown.map((x) => x.key), ['vaeret:dag', START]);
+  assert.deepEqual(n.hidden.map((x) => x.key), ['vaeret:fav', 'flylogg:turer']);
+  assert.deepEqual(arrange(w.filter((x) => x.key !== 'vaeret:dag')).shown.map((x) => x.key), [START], 'bare Kom i gang når alt er tomt');
+  // Erfaren pilot uten Kom i gang: tomme kort vises som før
+  assert.equal(arrange(w.filter((x) => x.key !== START)).shown.length, 3);
+});
+
+test('forsiden: ferdige oppsett', async () => {
+  const { presetLayout, arrange, layoutPref, layoutOf, START } = await import('../../public/today.js');
+  const w = [
+    { key: 'vaeret:dag', part: 'vaeret', priority: 90 }, { key: 'vaeret:fav', part: 'vaeret', priority: 180, places: true },
+    { key: 'vaeret:fav-kamera', part: 'vaeret', priority: 181, cam: true }, { key: 'flylogg:turer', part: 'flylogg', priority: 50 },
+    { key: 'status:drift', part: 'status', priority: 20 },
+  ];
+  assert.deepEqual(presetLayout('vaer', w).order, ['vaeret:fav-kamera', 'vaeret:fav', 'vaeret:dag', 'flylogg:turer', 'status:drift']);
+  assert.deepEqual(presetLayout('flylogg', w).order.slice(0, 2), ['flylogg:turer', 'vaeret:fav-kamera']);
+  const st = presetLayout('steder', w);
+  assert.deepEqual(st.order, ['vaeret:fav-kamera', 'vaeret:fav']);
+  assert.deepEqual(st.hide.sort(), ['flylogg:turer', 'status:drift', 'vaeret:dag']);
+  assert.deepEqual(presetLayout('enkel', [...w, { key: START }]).order, ['vaeret:fav-kamera', START, 'flylogg:turer']);
+  assert.equal(presetLayout('tull', w), null);
+  // Lagret som preset: regnes ut på nytt, så et nytt kort havner riktig
+  const saved = layoutPref({ v: layoutOf(['vaeret:fav'], [], 'steder') });
+  assert.equal(saved.preset, 'steder');
+  const more = [...w, { key: 'vaeret:fav2-kamera', part: 'vaeret', priority: 150, cam: true }];
+  assert.ok(arrange(more, saved).shown.some((x) => x.key === 'vaeret:fav2-kamera'));
+  assert.equal(layoutPref({ v: { order: [], hide: [], preset: 'x' } }).preset, undefined);
 });
