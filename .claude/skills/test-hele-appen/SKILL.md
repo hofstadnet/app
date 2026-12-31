@@ -91,6 +91,10 @@ Lag en tabell over funksjonene som finnes i flere deler, og prøv hver av dem i 
 | Tider, datoer, enheter og tall | Norsk tid, samme format og samme avrunding |
 | Tomme lister og feilmeldinger | Sier hva brukeren kan gjøre |
 
+Reglene for like funksjoner og klossene i fellespakken (knapperad `.seg`, bredden `--hn-max`, brødsmuler `.hn-crumbs`,
+tom liste `.hn-empty`) står i `docs/like-funksjoner.md` i account. Fallgruve: en felles modul som legger på en klasse
+bare én del har stil for, blir standardknapper i de andre. Ta et bilde av klossene med stilarket til hver del.
+
 Mål det som kan måles (tid til siden er klar, antall kall og byte, tid for søk og kart) for hver del med samme metode,
 så forskjellene kan sammenlignes.
 
