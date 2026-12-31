@@ -5,7 +5,8 @@ name: Publisering
 #    Workeren opp, så publiseringen bruker nøyaktig det som ble testet.
 #  - deploy: publiserer i miljøet «production», bare fra main. Står repovariabelen DEPLOY_PAUSED til «true», eller mangler
 #    APP_HOSTNAME, publiseres ingenting. Workeren tar APP_HOSTNAME som eget domene. Skallet har ingen hemmeligheter;
-#    miljøet har bare tokenet som kan publisere.
+#    miljøet har bare tokenet som kan publisere. Etter publiseringen: ny versjon kjører og røyktesten (scripts/smoke.mjs),
+#    ellers tilbake til versjonen fra før.
 # build kjører på alle pull requests, fordi den er en påkrevd sjekk (github.json i hofstadnet/operations).
 on:
   pull_request:
@@ -104,17 +105,63 @@ jobs:
           node -e 'const f=process.argv[1],fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace(/^[ \t]*"routes": \[[^\]]*\],?[^\n]*\n/m,""))' wrangler.jsonc
           if grep -q '"routes"' wrangler.jsonc; then echo "::error::Fikk ikke tatt bort adressen i wrangler.jsonc"; exit 1; fi
 
-      - name: Publiser
+      # Versjonen som kjører nå, så røyktesten kan gå tilbake til den
+      - id: before
+        name: Versjonen før
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          v=$(npx wrangler deployments status --json | sed -n '/^{/,$p' | jq -r '[.versions[] | select(.percentage == 100) | .version_id][0] // empty') || v=""
+          if ! [[ "$v" =~ ^[0-9a-f-]{36}$ ]]; then v=""; echo "::warning::Fant ikke versjonen som kjører nå, så røyktesten kan ikke gå tilbake."; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Kjører nå: ${v:-ukjent}"
+
+      - id: deploy
+        name: Publiser
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy worker-bundle/index.js --no-bundle
 
+      # Den nye versjonen skal kjøre, ikke den fra før
+      - id: active
+        name: Ny versjon kjører
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          BEFORE: ${{ steps.before.outputs.version }}
+        run: |
+          set -o pipefail
+          v=$(npx wrangler deployments status --json | sed -n '/^{/,$p' | jq -r '[.versions[] | select(.percentage == 100) | .version_id][0] // empty') || v=""
+          echo "Kjører nå: ${v:-ukjent}"
+          if [ -n "$BEFORE" ] && [ "$v" = "$BEFORE" ]; then echo "::error::Den nye versjonen kjører ikke: fortsatt $BEFORE"; exit 1; fi
+
       # Forsiden og de åpne stiene i hver del skal svare, API-et til delene skal stoppes av Access uten innlogging, og
       # fellespakken fra Konto skal komme gjennom. Lista lages fra src/parts.js (smokeChecks), så en ny del er med.
-      - name: Røyktest
+      - id: smoke
+        name: Røyktest
         env:
           HOST: ${{ vars.APP_HOSTNAME }}
         run: |
           echo "### Den samlede siden: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
           node scripts/smoke.mjs "$HOST"
+
+      # Svarer den nye versjonen feil, går skallet tilbake til versjonen fra før, og jobben feiler. Skallet har ingen
+      # database, så den forrige versjonen virker som før. Røyktesten kjøres igjen, så loggen viser om det hjalp: feiler
+      # den fortsatt, er feilen i en av delene bak, ikke i skallet.
+      - name: Tilbake ved feil
+        if: >-
+          failure() && steps.before.outputs.version != '' && steps.deploy.outcome == 'success' &&
+          (steps.active.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.before.outputs.version }}
+          SHA: ${{ github.sha }}
+          HOST: ${{ vars.APP_HOSTNAME }}
+        run: |
+          npx wrangler rollback "$VERSION" --message "Røyktesten feilet for ${SHA:0:7}" --yes
+          echo "::error::Kontrollen etter publiseringen feilet. Skallet er satt tilbake til $VERSION."
+          node scripts/smoke.mjs "$HOST" || echo "::warning::Røyktesten feiler også med versjonen fra før: feilen er trolig i en del bak skallet."

@@ -98,7 +98,9 @@ Planen for overgangen fra de gamle adressene står i [docs/flytting.md](docs/fly
 
 [deploy.yml](.github/workflows/deploy.yml) tester på hver pull request og publiserer fra `main` i miljøet `production`
 når `APP_HOSTNAME` er satt. Etter publiseringen sjekker `scripts/smoke.mjs` forsiden, hver del i `src/parts.js` (åpne
-stier og at Access stopper API-et) og at fellespakken fra Konto kommer gjennom, ikke den tomme reserven. [infra.yml](.github/workflows/infra.yml) lager Access-appen etter godkjenning. Oppsettet
+stier og at Access stopper API-et) og at fellespakken fra Konto kommer gjennom, ikke den tomme reserven. Før publiseringen
+lagres versjonen som kjører. Kjører ikke den nye versjonen etterpå, eller feiler røyktesten, settes skallet tilbake til
+den, og jobben feiler. Skallet har ingen database, så det går alltid an. [infra.yml](.github/workflows/infra.yml) lager Access-appen etter godkjenning. Oppsettet
 første gang står i [infra/README.md](infra/README.md).
 
 ## Sikkerhet
