@@ -16,15 +16,16 @@ Etter apply starter publiseringen.
 
 Repoet må være offentlig for å få miljøer på GitHub Free, som de andre sidene. Det har ingen hemmeligheter. Kjør
 oppsettskriptet på PC-en, i mappen til repoet. Det lager miljøene `tofu-plan`, `cloudflare` og `production` (bare
-`main`), passfrasen (vises én gang), repovariablene og tokenene fra [tokens.json](tokens.json). Det kan kjøres på nytt.
+`main`), passfrasen (vises én gang) og repovariablene. Det kan kjøres på nytt. Tokenene lager det ikke (se under).
 
 ```
 gh auth login
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 ```
 
-Oppstartstokenet `app-bootstrap` lager du selv (Manage Account → Account API Tokens → Create Token → Custom token,
-utløp 1 dag): *Account API Tokens: Edit* for kontoen og *Zone: Read*. Det lagres ikke.
+Tokenene og rettighetene står bare i tokens.json i [hofstadnet/token-rotator](https://github.com/hofstadnet/token-rotator/blob/main/tokens.json), som er den eneste lista. Fornyeren lager dem som mangler, neste natt.
+Skal de lages med en gang (første oppsett, eller når fornyeren står), kjøres `scripts/tokens.mjs` der med et
+oppstartstoken (*Account API Tokens: Edit* og *Zone: Read*, utløp 1 dag), se `docs/drift.md` i token-rotator.
 
 | Token | Hemmelighet | Miljø |
 | --- | --- | --- |
@@ -34,7 +35,7 @@ utløp 1 dag): *Account API Tokens: Edit* for kontoen og *Zone: Read*. Det lagre
 | `app-tofu-state` | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | cloudflare |
 | `app-deploy` | `CLOUDFLARE_DEPLOY_TOKEN` | production |
 
-Tokenene fornyes av fornyeren (hofstadnet/token-rotator), med rettighetene i `tokens.json` der. `app-deploy` har
+`app-deploy` har
 *Individual Workers Editor* bare for Workeren `hofstadnet-app`. Publiseringen oppdaterer ikke adressen (custom domain), som er
 satt opp fra før: ny eller endret adresse gjøres med `npx wrangler deploy` fra PC-en med et token som har Workers
 Scripts Write for kontoen og Workers Routes Write for sonen, og som slettes etterpå.
