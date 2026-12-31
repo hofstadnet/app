@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { match, inner, outerLocation } from '../../src/route.js';
 import { PARTS } from '../../src/parts.js';
 
@@ -141,4 +142,9 @@ test('forespørselen til delen sier at den kommer fra den samlede siden', async 
   const env = { FLIGHTS: svc, WX: svc, STATUS: svc, ASSETS: { fetch: async () => new Response('a') } };
   await worker.fetch(new Request('https://app.example.invalid/vaeret/stasjon'), env, {});
   assert.equal(seen, '1');
+});
+
+test('kortene på I dag får plass på 320 px (stor tekst og zoom gir ikke vannrett rulling)', () => {
+  const css = readFileSync(new URL('../../public/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.cards \{[^}]*minmax\(min\(20rem, 100%\), 1fr\)/);
 });
