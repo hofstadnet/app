@@ -35,11 +35,17 @@ export function blocked(part, rest) {
   });
 }
 
-/** Adressen tjenesten skal se: egen vert, stien uten /<id>, samme spørring. Lokalt (dev) beholdes verten. */
+/** Er dette en lokal vert (wrangler dev)? localhost og app.localhost, som fellespakken trenger for å oppføre seg som under app. */
+export const isLocal = (hostname) => hostname === 'localhost' || hostname.endsWith('.localhost');
+
+/**
+ * Adressen tjenesten skal se: egen vert, stien uten /<id>, samme spørring. Lokalt (dev) beholdes porten, og verten blir
+ * localhost, så delene kjenner igjen testbrukeren også når skallet kjøres på app.localhost.
+ */
 export function inner(url, part, rest, { keepHost = false } = {}) {
   const u = new URL(url);
   u.pathname = rest;
-  if (!keepHost) { u.hostname = part.host; u.port = ''; u.protocol = 'https:'; }
+  if (!keepHost) { u.hostname = part.host; u.port = ''; u.protocol = 'https:'; } else if (isLocal(u.hostname)) u.hostname = 'localhost';
   return u;
 }
 

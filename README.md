@@ -92,7 +92,7 @@ Planen for overgangen fra de gamle adressene står i [docs/flytting.md](docs/fly
 | --- | --- |
 | `npm ci` | Etter kloning og etter endringer i `package-lock.json` |
 | `npm run test:unit` | Etter endringer i `src/`, `infra/` eller `wrangler.jsonc` |
-| `npm run dev` | Lokalt på http://localhost:4345/. Start `wrangler dev` i flights, wx og status/worker først, så kobles bindingene til dem |
+| `npm run dev` | Lokalt på http://localhost:4345/. Start `wrangler dev` i flights, wx og status/worker først, så kobles bindingene til dem. Åpne http://app.localhost:4345/ for å se fellespakken som under app; delene ser da `localhost`, så testbrukeren (`DEV_USER`) slipper inn |
 
 ## Publisering
 
