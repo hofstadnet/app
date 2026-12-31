@@ -84,10 +84,11 @@ test('stasjonene og bildene i et kort vaskes: tall innenfor grensene, bilder bar
 
 test('vinduet oppå siden: bare en modul rett under delen, og id-er som delen kjenner', () => {
   const [c] = cleanCards('vaeret', { v: 1, cards: [{ id: 'f', title: 'F', kind: 'list', priority: 1, rows: [], viewer: 'overlay.js',
-    stations: [{ id: 'st-1', label: 'A' }, { id: '../x', label: 'B' }], images: [{ id: 'kam-1', src: 'api/v1/cameras/kam-1/image', label: 'K', timeline: true }] }] });
+    stations: [{ id: 'st-1', label: 'A' }, { id: '../x', label: 'B' }], images: [{ id: 'kam-1', src: 'api/v1/cameras/kam-1/image', label: 'K', timeline: true, station: 'st-1' }, { id: 'kam-2', src: 'api/v1/cameras/kam-2/image', label: 'L', station: '../x' }] }] });
   assert.equal(c.viewer, 'vaeret/overlay.js');
   assert.deepEqual(c.stations.map((s) => s.id), ['st-1', '']);
-  assert.deepEqual([c.images[0].id, c.images[0].timeline], ['kam-1', true]);
+  assert.deepEqual([c.images[0].id, c.images[0].timeline, c.images[0].station], ['kam-1', true, 'st-1']);
+  assert.equal('station' in c.images[1], false, 'ugyldig stasjon tas bort');
   for (const bad of ['../konto/x.js', 'https://example.invalid/x.js', 'x.mjs', 'a/b.js', '/x.js']) {
     const [d] = cleanCards('vaeret', { v: 1, cards: [{ id: 'f', title: 'F', kind: 'list', priority: 1, rows: [], viewer: bad }] });
     assert.equal(d.viewer, '', bad);

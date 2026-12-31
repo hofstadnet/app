@@ -35,7 +35,8 @@
     "image": { "type": "object", "required": ["src", "label"], "additionalProperties": false,
       "$comment": "Et bilde fra delen, som siste bilde fra et webkamera. src er relativ til delens prefiks, så bildet alltid kommer fra egen opprinnelse",
       "properties": { "id": { "$ref": "#/$defs/id" }, "src": { "$ref": "#/$defs/href" }, "label": { "$ref": "#/$defs/label" }, "href": { "$ref": "#/$defs/href" },
-        "timeline": { "type": "boolean", "$comment": "Kameraet har bilder bakover, så vinduet kan vise en tidslinje" } } },
+        "timeline": { "type": "boolean", "$comment": "Kameraet har bilder bakover, så vinduet kan vise en tidslinje" },
+        "station": { "$ref": "#/$defs/id", "$comment": "Stasjonen kameraet hører til, så delen kan hente kameraet med kreditering og deling" } } },
     "card": {
       "type": "object", "required": ["id", "title", "priority", "kind"], "additionalProperties": false,
       "properties": {

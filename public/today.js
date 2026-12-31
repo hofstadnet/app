@@ -35,7 +35,7 @@ export function cleanStation(part, st) {
 /** Et bilde fra delen: bare fra delens egen adresse, aldri fra en annen vert. */
 export function cleanImage(part, im) {
   const src = safeHref(part, im?.src), label = str(im?.label, 80);
-  return src && !src.includes('#') && label ? { id: idOf(im.id), src, label, href: safeHref(part, im.href), timeline: im.timeline === true } : null;
+  return src && !src.includes('#') && label ? { id: idOf(im.id), src, label, href: safeHref(part, im.href), timeline: im.timeline === true, ...(idOf(im.station) ? { station: idOf(im.station) } : {}) } : null;
 }
 
 /** Vasker kortene fra én del: høyst 3, kjente typer, tekst og tall. */
