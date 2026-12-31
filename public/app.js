@@ -397,7 +397,7 @@ const prefsCache = new Map();
 // null når lesingen feilet (delen svarte ikke, eller tilgangen er borte), så det ikke forveksles med «ingenting lagret».
 const prefsOf = (id) => {
   if (!prefsCache.has(id)) {
-    prefsCache.set(id, getJson(`${id}/api/konto/prefs`, 1500, 'no-store').then((r) => {
+    prefsCache.set(id, getJson(`${id}/api/konto/prefs`, PREFS_MS, 'no-store').then((r) => {
       const p = r?.body?.prefs;
       return p && typeof p === 'object' && !Array.isArray(p) ? p : null;
     }).catch(() => null));
@@ -454,24 +454,39 @@ function buildWidgets(cards, hasStart) {
   return out;
 }
 
+// Kortene fra delene: det som har kommet etter FIRST_MS, vises med en gang, og en del som svarer senere (opptil LATE_MS)
+// legges til når svaret kommer. Da stopper ikke en treg del de andre, og den meldes ikke som feil før den har fått tid.
+// Valgene i Konto (oppsettet og «hoppet over») hentes samtidig med kortene, ikke etter dem.
+const FIRST_MS = 1500, LATE_MS = 8000, PREFS_MS = 4000;
+let waitingParts = [];
 async function loadToday() {
-  const failed = [];
-  const steps = [];
-  const lists = await Promise.all(mine.map(async (p, i) => {
+  const bodies = new Array(mine.length).fill(undefined);
+  const reqs = mine.map(async (p, i) => {
     // Favorittene og valgene henter delen selv fra Konto for den som er logget inn, aldri fra nettleseren her: på en
     // delt PC kan det som ligger der, være en annen pilot sitt. Uten mellomlager, så et steg som nettopp er gjort, er
     // borte når man kommer tilbake.
-    const body = demo ? demoBody(p.id) : (await getJson(`${p.id}/api/produkt/v1/kort`, 1500, 'no-cache')).body;
-    if (!body) failed.push(p.name || p.id);
-    steps[i] = cleanSteps(p.id, body);
-    return cleanCards(p.id, body);
-  }));
-  startLists = steps;
-  failedParts = failed;
-  const open = [...new Set(steps.flat().filter((s) => !s.done).map((s) => s.part))];
-  const [lay] = await Promise.all([loadLayout(), open.length ? loadSkipped(open) : null]);
-  layout = lay;
-  widgets = buildWidgets(lists.flat(), Boolean(pendingSteps(startLists, skipped)));
+    bodies[i] = demo ? demoBody(p.id) : (await getJson(`${p.id}/api/produkt/v1/kort`, LATE_MS, 'no-cache')).body;
+  });
+  if (!demo) { prefsOf(''); mine.forEach((p) => prefsOf(p.id)); }
+  const lay = loadLayout();
+  const all = Promise.all(reqs);
+  await Promise.race([all, new Promise((r) => setTimeout(r, FIRST_MS))]);
+  const first = bodies.map((b) => b !== undefined);
+  await showCards(bodies, lay);
+  if (first.every(Boolean)) return;
+  await all;
+  await showCards(bodies, lay);
+}
+
+async function showCards(bodies, lay) {
+  const now = [...bodies];
+  startLists = now.map((b, i) => (b === undefined ? [] : cleanSteps(mine[i].id, b)));
+  failedParts = now.flatMap((b, i) => (b === null ? [mine[i].name || mine[i].id] : []));
+  waitingParts = now.flatMap((b, i) => (b === undefined ? [mine[i].name || mine[i].id] : []));
+  const open = [...new Set(startLists.flat().filter((s) => !s.done).map((s) => s.part))];
+  const [l] = await Promise.all([lay, open.length ? loadSkipped(open) : null]);
+  layout = l;
+  widgets = buildWidgets(now.flatMap((b, i) => (b ? cleanCards(mine[i].id, b) : [])), Boolean(pendingSteps(startLists, skipped)));
   renderToday();
 }
 
@@ -506,10 +521,12 @@ function renderToday() {
   masonry();
   // En del som ikke svarte, er ikke det samme som ingen kort: si hvilke som mangler
   const any = shown.length > 0;
-  $('empty').textContent = failedParts.length
-    ? `Fikk ikke hentet kortene fra ${failedParts.join(' og ')} nå. Prøv igjen om litt${any ? '' : ', eller bruk menyen'}.`
+  const notes = [];
+  if (failedParts.length) notes.push(`Fikk ikke hentet kortene fra ${failedParts.join(' og ')} nå. Prøv igjen om litt${any ? '' : ', eller bruk menyen'}.`);
+  if (waitingParts.length) notes.push(`Henter kortene fra ${waitingParts.join(' og ')} …`);
+  $('empty').textContent = notes.length ? notes.join(' ')
     : widgets.length && !any ? 'Du har fjernet alle widgetene. Trykk Tilpass for å legge til igjen.' : EMPTY;
-  $('empty').hidden = any && !failedParts.length;
+  $('empty').hidden = any && !notes.length;
 }
 
 // Tilpass: lista med det som vises (dra i håndtaket eller bruk pilene, fjern med krysset) og det som kan legges til.
