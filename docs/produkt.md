@@ -156,6 +156,26 @@ på «I dag», i rekkefølgen delene står i (`order`): én linje med fremdrift 
   varslene i nettleseren (`varsler.json`, uten adressen hos push-tjenesten). Status og Kunnskap har ingen egne data om
   personen (valgene ligger i Konto).
 
+### `varsler`
+
+«Varsler» på Konto › Innstillinger (README i hofstadnet/account, beslutning 0008 der). Kategoriene og av/på står i
+Konto (`src/alerts.js`); delen gir det som er aktuelt nå for personen, og hvor mange enheter som får varsler i
+nettleseren fra den.
+
+```json
+{ "v": 1, "part": "flylogg", "devices": 0, "items": [
+  { "id": "utstyr-w1-sjekk", "category": "utstyr", "title": "Sjekk av vingen", "due": "2027-02-01", "tone": "warn",
+    "note": "12 t siden sist", "href": "#/utstyr" } ] }
+```
+
+- `category` er id-en til kategorien i Konto. Konto-siden viser bare radene for kategoriene som er på.
+- `tone`: `bad` forfalt, `warn` snart, `ok` noe godt (som en favoritt som kan passe), `calm` til orientering. Siden
+  sorterer forfalt først, så etter `due`.
+- Høyst 20 rader, bare personens egne. `devices` er valgfri og aldri adressene hos push-tjenesten.
+- Konto-siden spør bare delene på samme opprinnelse: alle på app.hofstad.net, ellers delen man står i. 1,5 s, ellers
+  hoppes delen over. En del uten noe å vise trenger ikke endepunktet (404 er greit).
+- Været har det (favorittene i morgen og enhetene). Flylogg får det med påminnelsene om utstyret.
+
 ## Regler
 
 - Bare tekst og tall i svarene. Skallet bygger elementene med `textContent` (Trusted Types).
