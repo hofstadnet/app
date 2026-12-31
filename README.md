@@ -44,8 +44,11 @@ vises de andre. `/?demo` viser prøvedata uten innlogging, og `/?demo=ingen` vis
 Hvem man er, kommer fra `api/konto/me`, slått opp én gang og delt med toppfeltet og menyen (`mountShell({ me })`), så de aldri er uenige om innloggingen. Skallet spør Konto direkte (site `app`), og
 den som har minst én del, er innlogget her, også en som bare har Flylogg. Forsiden har fire tilstander: innlogget
 (kort og søk bare fra delene personen har, `sites` i svaret), ikke innlogget (401 eller sendt til innloggingen),
-innlogget uten tilgang (403 fra Konto, med Logg ut) og ukjent (feil, for mange kall eller tidsavbrudd, med
-«Prøv igjen»). Svarer ikke en del med
+innlogget uten tilgang (403 fra Konto, med Logg ut), ukjent (feil, for mange kall eller tidsavbrudd, med
+«Prøv igjen») og uten nett (oppslaget avvises uten svar: lenker til Flylogg og Været, som viser det de sist lagret).
+Etter innlogging registreres `public/sw.js` med omfang `/`. Den lagrer bare forsiden og skallets egne filer
+(`app-skall-v1`, nettet først med 4 s grense), så forsiden åpner uten nett. Delene, `/api/` og `/cdn-cgi/` går utenom
+den (`addRoutes`), og Flylogg og Været har egne service workere under sine stier. Ingenting om personen lagres der. Svarer ikke en del med
 kort, står det hvilken, ikke «Ingen kort ennå». Uten fellespakken står reservemenyen på egen linje på smal skjerm. `/?demo=feil` viser den siste. Når man
 er innlogget, setter forsiden hintet `hn_innlogget` på hele domenet som `sso.js` i delene, og fjerner det før utlogging. Står hintet, skjuler `public/hint.js` (i `<head>`, før første bilde) landingssiden med
 innloggingen til svaret er kommet, og menyen tegnes med en gang, så et bytte til forsiden ikke viser innloggingen først.

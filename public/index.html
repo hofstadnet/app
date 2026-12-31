@@ -57,6 +57,13 @@
       <p>Kontoen svarer ikke. Prøv igjen om litt. <a href="status/">Status</a> viser om noe er nede.</p>
       <button class="btn hn-btn primary" type="button" id="retry">Prøv igjen</button>
     </section>
+    <!-- Uten nett (sw.js lar forsiden åpne): delene som har lagret noe på enheten, kan åpnes -->
+    <section class="noaccess hn-card" id="offline" hidden>
+      <svg class="card-mark" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#204F6D"/><path fill="#F28B3D" d="M3 4C5 1 11 1 13 4L12 5C10 3 6 3 4 5Z"/><path fill="#C8F238" d="M4 6H6V9H10V6H12V14H10V11H6V14H4Z"/></svg>
+      <h1>Uten nett</h1>
+      <p>I dag og Status trenger nett. Har du brukt dem på denne enheten før, viser <a href="flylogg/">Flylogg</a> turene dine og <a href="vaeret/">Været</a> de siste målingene, med tidspunktet de ble hentet. Ingenting kan lagres før nettet er tilbake.</p>
+      <button class="btn hn-btn primary" type="button" id="offline-retry">Prøv igjen</button>
+    </section>
     <!-- Etter innlogging -->
     <section class="today" id="today" hidden>
       <!-- Forsiden er widgeter personen setter opp selv (Tilpass), lagret i Konto (app.js, docs/produkt.md) -->
