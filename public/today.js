@@ -100,3 +100,8 @@ export function pendingSteps(lists, skipped = new Map()) {
   if (!all.some((s) => !s.done)) return null;
   return { steps: all, done: all.filter((s) => s.done).length, total: all.length };
 }
+
+/** Svaret fra whoAmI i formen menyen tar imot (mountShell opts.me): known er false når innloggingen er ukjent. */
+export function meShared(r) {
+  return r?.state === 'ok' ? { me: r.me, known: true } : { me: null, known: r?.state === 'none' || r?.state === 'noaccess' };
+}

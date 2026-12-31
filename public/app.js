@@ -1,7 +1,7 @@
 // Forsiden i nettleseren: viser landingssiden før innlogging og «I dag» etter. Alt bygges med textContent
 // (Trusted Types i public/_headers). Kortene hentes fra delene under /<id>/api/produkt/v1/ (docs/produkt.md). Søket står i
 // Felles i menyen og åpnes over siden av fellespakken (konto/shell/v1/search.js), også med ?q= fra /sok.
-import { cleanCards, mergeCards, cleanSteps, skipList, pendingSteps, SKIP_KEY } from './today.js';
+import { cleanCards, mergeCards, cleanSteps, skipList, pendingSteps, SKIP_KEY, meShared } from './today.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = [...document.querySelectorAll('#parts [data-part]')].map((li) => ({ id: li.dataset.part, store: li.dataset.store, name: li.dataset.name }));
@@ -368,7 +368,7 @@ function tile(id) {
  * skallet henter ingen menyer her (docs/produkt.md). Søk i Felles åpner søket over siden. Svarer ikke Konto,
  * står reserven i index.html.
  */
-async function mountTop(signed) {
+async function mountTop(signed, who) {
   let mod;
   try { mod = await import('./konto/shell/v1/shell.js'); } catch { return; }
   if (typeof mod.mountShell !== 'function') return;
@@ -382,7 +382,9 @@ async function mountTop(signed) {
   if (!signed) document.body.classList.add('no-nav');
   const reserve = [...top.childNodes];
   top.classList.remove('top');
-  try { await mod.mountShell({ app: true }); } catch { /* sjekkes under */ }
+  // Menyen får samme svar om personen som forsiden (meShared), så de aldri er uenige om innloggingen, og Konto
+  // spørres én gang. I prøvemodus (?demo) spør menyen selv.
+  try { await mod.mountShell({ app: true, ...(who && !demo ? { me: who.then(meShared) } : {}) }); } catch { /* sjekkes under */ }
   if (!document.body.classList.contains('hn-shell')) {
     top.classList.add('top');
     top.replaceChildren(...reserve);
@@ -394,14 +396,16 @@ async function start() {
   // Med hintet om innlogging (hint.js) kommer toppfeltet og menyen med en gang, mens svaret fra Konto er på vei, så
   // et sidebytte ikke viser innloggingen først. Uten hintet som før: menyen først når svaret er kommet.
   const hinted = document.documentElement.classList.contains('hn-hint');
-  const early = hinted ? mountTop(true) : null;
+  // Ett oppslag av personen, delt mellom forsiden og menyen
+  const who = whoAmI();
+  const early = hinted ? mountTop(true, who) : null;
   try { const m = await import('./konto/shell/v1/icons.js'); if (typeof m.logo === 'function') icons = m; } catch { /* reserven */ }
   if (icons) for (const li of document.querySelectorAll('#parts [data-part]')) li.querySelector('.pi')?.replaceWith(tile(li.dataset.part));
-  const { state, me } = await whoAmI();
+  const { state, me } = await who;
   const signed = state === 'ok';
   // Ikke innlogget likevel: menyen tas bort igjen, og toppfeltet blir som for en utlogget
   const top = async () => {
-    if (!early) return mountTop(false);
+    if (!early) return mountTop(false, who);
     await early;
     document.querySelector('[data-hn-nav]')?.remove();
     document.body.classList.remove('hn-has-side');
@@ -425,7 +429,7 @@ async function start() {
     return;
   }
   if (!signed) { await top(); return; }
-  if (!early) mountTop(true);
+  if (!early) mountTop(true, who);
   if (!demo) hint(true);
   const has = new Set(Array.isArray(me?.sites) ? me.sites : []);
   mine = parts.filter((p) => has.has(p.id));
