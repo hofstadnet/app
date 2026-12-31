@@ -2,7 +2,7 @@
 // egen database. Forsiden er en liste over delene; alt under /<id>/ går til tjenesten over service binding, og Konto-svaret
 // og fellespakken kommer rett fra Konto (src/konto.js).
 import { PARTS, ORDERED } from './parts.js';
-import { match, inner, outerLocation, blocked } from './route.js';
+import { match, inner, outerLocation, blocked, isLocal } from './route.js';
 import { homePage } from './home.js';
 import { kontoRoute, emptyShell, pagePath, sidePart, LOGIN, ME, SITE } from './konto.js';
 
@@ -11,7 +11,7 @@ const text = (status, body) => new Response(body, { status, headers: { 'Content-
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const local = url.hostname === 'localhost';
+    const local = isLocal(url.hostname);
     if (url.pathname === '/' || url.pathname === '/index.html') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return text(405, 'Bare GET');
       return homePage(env, req, ORDERED);

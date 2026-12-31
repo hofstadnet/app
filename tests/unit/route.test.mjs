@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { match, inner, outerLocation } from '../../src/route.js';
+import { match, inner, outerLocation, isLocal } from '../../src/route.js';
 import { PARTS } from '../../src/parts.js';
 
 const wx = PARTS.find((p) => p.id === 'vaeret');
@@ -19,6 +19,12 @@ test('tjenesten ser sin egen vert og samme spørring', () => {
   const u = inner('https://app.example.invalid/vaeret/termikk.html?lat=1', wx, '/termikk.html');
   assert.equal(u.href, 'https://wx.hofstad.net/termikk.html?lat=1');
   assert.equal(inner('http://localhost:4350/vaeret/', wx, '/', { keepHost: true }).href, 'http://localhost:4350/');
+});
+
+test('lokalt på app.localhost ser delen localhost, så testbrukeren slipper inn', () => {
+  assert.equal(inner('http://app.localhost:4346/vaeret/x?y=1', wx, '/x', { keepHost: true }).href, 'http://localhost:4346/x?y=1');
+  assert.ok(isLocal('localhost') && isLocal('app.localhost'));
+  assert.ok(!isLocal('app.example.invalid') && !isLocal('localhost.example.invalid') && !isLocal('applocalhost'));
 });
 
 test('videresendinger fra roten får stien foran, relative og /cdn-cgi/ står urørt', () => {
