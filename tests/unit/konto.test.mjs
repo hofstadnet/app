@@ -5,6 +5,8 @@ import { kontoRoute, emptyShell } from '../../src/konto.js';
 test('fellespakken og Konto-svaret går gjennom, resten av Konto ikke', () => {
   for (const p of ['/konto/shell/v1/shell.js', '/konto/shell/v1/tokens.css', '/konto/shell/badges.css', '/konto/shell/v1/fonts/fonts.css', '/konto/shell/v1/fonts/inter-latin-400.woff2']) assert.equal(kontoRoute(p)?.kind, 'shell', p);
   assert.equal(kontoRoute('/api/konto/me').kind, 'me');
+  assert.equal(kontoRoute('/api/konto/login').kind, 'login');
+  for (const p of ['/api/konto/prefs', '/api/konto/prefs/forside']) assert.equal(kontoRoute(p).kind, 'prefs', p);
   for (const p of ['/api/konto/admin/users', '/api/konto/tokens', '/api/konto/me/x']) assert.equal(kontoRoute(p).kind, 'blocked', p);
   assert.deepEqual(kontoRoute('/konto'), { kind: 'page', to: '/api/konto/side?sti=%2Fkonto%2F' });
   assert.deepEqual(kontoRoute('/konto/admin'), { kind: 'page', to: '/api/konto/side?sti=%2Fkonto%2Fadmin' });
@@ -18,66 +20,73 @@ test('tom fellespakke når Konto ikke svarer', async () => {
   assert.equal(await emptyShell('/konto/shell/v1/tokens.css').text(), '');
 });
 
-test('skallet sender fellespakken til Været og søket til forsiden', async () => {
+// Konto over bindingen: husker stien og hvem skallet sa, og svarer med status og sidene
+const account = (seen, { status = 200, sites = ['flylogg'], fail = false } = {}) => ({
+  handle: async (r, who) => {
+    seen.push([new URL(r.url).pathname, r.method, who]);
+    if (fail) throw new Error('nede');
+    return new Response(JSON.stringify({ ok: status === 200, sites }), { status });
+  },
+});
+const ASSETS = { fetch: async () => new Response('a') };
+
+test('fellespakken, hvem man er og innstillingene går rett til Konto med site app, uten e-post', async () => {
   const { default: worker } = await import('../../src/index.js');
-  const seen = [];
-  const env = { WX: { fetch: async (r) => { seen.push(new URL(r.url).pathname); return new Response('x'); } }, ASSETS: { fetch: async () => new Response('a') } };
+  const seen = [], wx = [];
+  const env = { ACCOUNT: account(seen), WX: { fetch: async (r) => { wx.push(r.url); return new Response('x'); } }, ASSETS };
   await worker.fetch(new Request('https://app.example.invalid/konto/shell/v1/shell.js'), env);
-  await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), env);
-  assert.deepEqual(seen, ['/konto/shell/v1/shell.js', '/api/konto/me']);
-  const s = await worker.fetch(new Request('https://app.example.invalid/sok?q=Heia%20topp'), env);
-  assert.equal(s.headers.get('Location'), '/?q=Heia%20topp');
-  const k = await worker.fetch(new Request('https://app.example.invalid/konto/'), env);
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), env)).status, 200);
+  await worker.fetch(new Request('https://app.example.invalid/api/konto/prefs'), env);
+  await worker.fetch(new Request('https://app.example.invalid/api/konto/prefs/forside', { method: 'PUT', body: '{"v":1}', headers: { 'Content-Type': 'application/json' } }), env);
+  await worker.fetch(new Request('https://app.example.invalid/api/konto/prefs/forside', { method: 'DELETE' }), env);
+  assert.deepEqual(seen.map(([p, m]) => `${m} ${p}`), ['GET /konto/shell/v1/shell.js', 'GET /api/konto/me', 'GET /api/konto/prefs', 'PUT /api/konto/prefs/forside', 'DELETE /api/konto/prefs/forside']);
+  for (const [, , who] of seen) assert.deepEqual(who, { site: 'app' });
+  assert.deepEqual(wx, [], 'delene spørres ikke');
+  // Konto svarer selv 401/403: det går rett ut
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), { ACCOUNT: account([], { status: 403 }), ASSETS })).status, 403);
+  // Annet enn lesing og innstillinger, og tokener og admin, slippes ikke gjennom
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me', { method: 'POST' }), env)).status, 405);
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/prefs/a/b', { method: 'PUT' }), env)).status, 404);
+  for (const p of ['/api/konto/tokens', '/api/konto/admin/people', '/api/konto/eksport']) assert.equal((await worker.fetch(new Request('https://app.example.invalid' + p), env)).status, 404, p);
+  assert.equal(seen.length, 5);
+});
+
+test('Konto nede eller uten binding: tom fellespakke og 503, aldri tilgang', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  const down = { ACCOUNT: account([], { fail: true }), ASSETS };
+  assert.match(await (await worker.fetch(new Request('https://app.example.invalid/konto/shell/v1/shell.js'), down)).text(), /mountShell/);
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), down)).status, 503);
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/konto/shell/v1/shell.js'), { ASSETS })).status, 200);
+  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), { ASSETS })).status, 503);
+  // En feil fra Konto på en fil gir også den tomme
+  assert.equal(await (await worker.fetch(new Request('https://app.example.invalid/konto/shell/v1/tokens.css'), { ACCOUNT: account([], { status: 404 }), ASSETS })).text(), '');
+});
+
+test('Konto-siden vises under første del personen har', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  const { sidePart } = await import('../../src/konto.js');
+  const k = await worker.fetch(new Request('https://app.example.invalid/konto/'), { ASSETS });
   assert.equal(k.headers.get('Location'), '/api/konto/side?sti=%2Fkonto%2F');
-  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/tokens'), env)).status, 404);
-  assert.equal((await worker.fetch(new Request('https://app.example.invalid/konto/shell/v1/shell.js'), { ASSETS: env.ASSETS })).status, 200);
+  const side = (env, sti = '%2Fkonto%2Fadmin') => worker.fetch(new Request(`https://app.example.invalid/api/konto/side?sti=${sti}`), env);
+  assert.equal((await side({ ACCOUNT: account([], { sites: ['status', 'flylogg'] }), ASSETS })).headers.get('Location'), '/flylogg/konto/admin');
+  assert.equal((await side({ ACCOUNT: account([], { sites: ['vaeret'] }), ASSETS }, 'https%3A%2F%2Fannet.example.invalid%2F')).headers.get('Location'), '/vaeret/konto/');
+  // Ukjent innlogging eller Konto nede: under Været, der siden selv sier hva som mangler
+  assert.equal((await side({ ACCOUNT: account([], { status: 401 }), ASSETS })).headers.get('Location'), '/vaeret/konto/admin');
+  assert.equal((await side({ ACCOUNT: account([], { fail: true }), ASSETS })).headers.get('Location'), '/vaeret/konto/admin');
+  assert.equal(sidePart([{ id: 'vaeret' }, { id: 'flylogg' }], null), 'vaeret');
 });
 
-// En del som svarer på /api/konto/me med status, og husker hva den fikk
-const part = (status, seen, id) => ({ fetch: async (r) => { seen.push(`${id} ${new URL(r.url).pathname}`); return new Response(JSON.stringify({ ok: status === 200, sites: ['flylogg'] }), { status }); } });
-
-test('hvem man er: første del som sier ja, også når man bare har Flylogg', async () => {
+test('«Logg inn» går gjennom Access på den samlede siden og tilbake til forsiden, ikke via en del', async () => {
   const { default: worker } = await import('../../src/index.js');
-  const seen = [];
-  const env = { WX: part(403, seen, 'wx'), FLIGHTS: part(200, seen, 'flights'), STATUS: part(403, seen, 'status'), ASSETS: { fetch: async () => new Response('a') } };
-  const r = await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), env);
-  assert.equal(r.status, 200);
-  assert.deepEqual((await r.json()).sites, ['flylogg']);
-  assert.deepEqual(seen, ['wx /api/konto/me', 'flights /api/konto/me'], 'Været først, så stopper det ved første ja');
-  // Konto-siden går til en del man har
-  const k = await worker.fetch(new Request('https://app.example.invalid/api/konto/side?sti=%2Fkonto%2Fadmin'), env);
-  assert.equal(k.headers.get('Location'), '/flylogg/konto/admin');
-  // Ukjent sti gir forsiden av Konto
-  const x = await worker.fetch(new Request('https://app.example.invalid/api/konto/side?sti=https%3A%2F%2Fannet.example.invalid%2F'), env);
-  assert.equal(x.headers.get('Location'), '/flylogg/konto/');
-});
-
-test('hvem man er: 403 uten tilgang noe sted, 401 uten innlogging, 503 når ingen svarer', async () => {
-  const { default: worker } = await import('../../src/index.js');
-  const { meStatus } = await import('../../src/konto.js');
-  const seen = [];
-  const all = (s) => ({ WX: part(s, seen, 'wx'), FLIGHTS: part(s, seen, 'flights'), STATUS: part(s, seen, 'status'), ASSETS: { fetch: async () => new Response('a') } });
-  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), all(403))).status, 403);
-  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), all(401))).status, 401);
-  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), all(429))).status, 503);
-  // Været nede: Flylogg svarer likevel
-  const down = { WX: { fetch: async () => { throw new Error('nede'); } }, FLIGHTS: part(200, seen, 'flights'), ASSETS: { fetch: async () => new Response('a') } };
-  assert.equal((await worker.fetch(new Request('https://app.example.invalid/api/konto/me'), down)).status, 200);
-  assert.equal(meStatus([403, 401]), 403);
-  assert.equal(meStatus([0, 429]), 503);
-  // En del med feil kan være den personen har: ukjent, ikke «Ingen tilgang»
-  assert.equal(meStatus([403, 503, 403]), 503);
-  assert.equal(meStatus([403, 0]), 503);
-  assert.equal(meStatus([401, 503]), 401);
-  assert.equal(meStatus([]), 503);
-  // Uten ja noe sted vises Konto-siden under Været, som selv sier hva som mangler
-  const k = await worker.fetch(new Request('https://app.example.invalid/api/konto/side'), all(401));
-  assert.equal(k.headers.get('Location'), '/vaeret/konto/');
-});
-
-test('«Logg inn» i toppfeltet på forsiden går samme vei som knappen', async () => {
-  const { default: worker } = await import('../../src/index.js');
-  const r = await worker.fetch(new Request('https://app.example.invalid/api/login'), { ASSETS: { fetch: async () => new Response('a') } });
+  const r = await worker.fetch(new Request('https://app.example.invalid/api/login'), { ASSETS });
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('Location'), '/vaeret/api/login?forsiden=1');
+  assert.equal(r.headers.get('Location'), '/api/konto/login');
+  const back = await worker.fetch(new Request('https://app.example.invalid/api/konto/login'), { ASSETS });
+  assert.equal(back.headers.get('Location'), '/');
+});
+
+test('søket sender til forsiden', async () => {
+  const { default: worker } = await import('../../src/index.js');
+  const s = await worker.fetch(new Request('https://app.example.invalid/sok?q=Heia%20topp'), { ASSETS });
+  assert.equal(s.headers.get('Location'), '/?q=Heia%20topp');
 });

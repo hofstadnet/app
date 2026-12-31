@@ -42,7 +42,7 @@ export const PARTS = [
 export const ORDERED = [...PARTS].sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 
 /**
- * Kontrollen etter publisering: forsiden, åpne og lukkede stier per del, og fellespakken fra Konto gjennom en del (ikke
+ * Kontrollen etter publisering: forsiden, åpne og lukkede stier per del, og fellespakken rett fra Konto (ikke
  * den tomme reserven skallet gir når Konto ikke svarer, emptyShell i src/konto.js). Lages fra PARTS, så en ny del er med.
  * Hver kontroll: { path, expect: 'ok' | 'closed', min } der min er minste lengde på svaret.
  */
@@ -55,5 +55,6 @@ export function smokeChecks(parts = PARTS) {
   out.push({ path: '/konto/shell/v1/shell.js', expect: 'ok', min: 1000 });
   out.push({ path: '/konto/shell/v1/shell.css', expect: 'ok', min: 1000 });
   out.push({ path: '/api/konto/me', expect: 'closed' });
+  out.push({ path: '/api/konto/login', expect: 'closed' });
   return out;
 }

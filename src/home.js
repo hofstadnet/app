@@ -18,7 +18,7 @@ export function partsHtml(parts) {
 export async function homePage(env, req, parts) {
   const tpl = await env.ASSETS.fetch(new Request(new URL('/index.html', req.url), { method: 'GET' }));
   if (!tpl.ok) return tpl;
-  const html = (await tpl.text()).replace('<!-- delene -->', partsHtml(parts)).replace('{login}', `${esc(parts[0].id)}/api/login?forsiden=1`);
+  const html = (await tpl.text()).replace('<!-- delene -->', partsHtml(parts)).replace('{login}', 'api/konto/login');
   const headers = new Headers(tpl.headers);
   headers.delete('Content-Length');
   return new Response(req.method === 'HEAD' ? null : html, { status: 200, headers });
