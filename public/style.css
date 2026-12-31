@@ -171,3 +171,39 @@ a.st-main:focus-visible { outline: 2px solid var(--primary, #C8F238); outline-of
 .image.broken img { visibility: hidden; }
 .image.broken .image-label { background: none; color: var(--soft, #8FA2AE); }
 a.image:hover, a.image:focus-visible { outline: 2px solid var(--primary, #C8F238); outline-offset: 2px; }
+
+/* Forsiden med widgeter: tittel og Tilpass, hero og webkamera i hele bredden, og redigeringen */
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.today-head h1 { margin: 0; font: 800 clamp(1.6rem, 3vw, 2rem)/1.1 var(--display, 'Inter Tight', sans-serif); letter-spacing: -.03em; }
+.tilpass { min-height: 40px; border-radius: 999px; padding: 0 16px; align-items: center; }
+.tilpass[aria-pressed="true"] { background: var(--primary, #C8F238); color: var(--on-primary, #0B2433); border-color: transparent; }
+.tilpass-note { margin: -6px 0 0; color: var(--soft, #8FA2AE); font-size: .92rem; }
+.cards > .wide { grid-column: 1 / -1; }
+.cards > .start { align-self: start; }
+.start-line-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.start-line-head h2 { font-size: 1.05rem; }
+.start-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.start-next-t { display: inline-flex; align-items: center; gap: 8px; color: var(--ink, #E8F0F4); font-weight: 600; min-width: 0; }
+.start-next-t .hn-logo, .start-next-t .pi-tile { width: 22px; height: 22px; border-radius: 7px; }
+.start-next-t .hn-logo .hn-ico { width: 14px; height: 14px; }
+.start-links { display: flex; gap: 12px; }
+.edit-list { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 720px; }
+.edit-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 8px 10px 8px 4px; border: 1px dashed var(--rule, #2E4352); }
+.edit-row.dragging { opacity: .85; box-shadow: var(--shadow-hi); border-color: var(--primary, #C8F238); }
+.edit-row .hn-logo, .edit-row .pi-tile, .add-row .hn-logo, .add-row .pi-tile { width: 28px; height: 28px; border-radius: 8px; }
+.grip { display: grid; place-items: center; width: 32px; height: 44px; color: var(--soft, #8FA2AE); cursor: grab; touch-action: none; }
+.edit-t { display: grid; min-width: 0; }
+.edit-t strong { color: var(--ink, #E8F0F4); font: 700 1rem/1.25 var(--display, 'Inter Tight', sans-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-t span { color: var(--soft, #8FA2AE); font-size: .8rem; }
+.ibtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--rule, #26363F); background: var(--surface-2, #17242E); color: var(--ink, #E8F0F4); cursor: pointer; padding: 0; }
+.ibtn:hover:not(:disabled), .ibtn:focus-visible { border-color: var(--primary, #C8F238); outline: none; }
+.ibtn:disabled { opacity: .35; cursor: default; }
+.ibtn.rm { color: var(--bad, #FF8F85); }
+.ibtn.add { background: var(--primary, #C8F238); color: var(--on-primary, #0B2433); border-color: transparent; }
+.ibtn-i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tilpass-add { max-width: 720px; display: grid; gap: 6px; padding: clamp(16px, 2.4vw, 24px); }
+.tilpass-add h2 { margin: 0; font-size: 1.1rem; }
+.tilpass-add ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.add-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
+.add-row + .add-row { border-top: 1px solid var(--line, #1B2932); }
+@media (max-width: 520px) { .edit-row { grid-template-columns: auto minmax(0, 1fr) auto auto auto; } .edit-row .hn-logo, .edit-row .pi-tile { display: none; } }

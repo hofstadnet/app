@@ -105,3 +105,58 @@ export function pendingSteps(lists, skipped = new Map()) {
 export function meShared(r) {
   return r?.state === 'ok' ? { me: r.me, known: true } : { me: null, known: r?.state === 'none' || r?.state === 'noaccess' };
 }
+
+// ---------- Forsiden med widgeter ----------
+// Hver widget er et kort fra en del (nøkkel «<del>:<id>») eller «Kom i gang» (START). Personen kan flytte, fjerne og
+// legge til igjen. Oppsettet lagres i Konto (api/konto/prefs/forside) som { order: [nøkler], hide: [nøkler] }, så det
+// følger personen mellom enheter. Kort som ikke står i order (nye fra delene), kommer etter i vanlig rekkefølge.
+export const LAYOUT_KEY = 'forside';
+export const START = 'hn:start';
+const KEY_RE = /^[a-z0-9-]{1,20}:[a-z0-9][a-z0-9-]{0,39}$/;
+const MAX_KEYS = 40;
+const slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+/** Nøkkelen til et kort: delen og kortets id (eller tittelen når kortet ikke har id). */
+export const cardKey = (c) => `${c.part}:${(/^[a-z0-9][a-z0-9-]{0,39}$/.test(c.id) ? c.id : slug(c.id || c.title)) || 'kort'}`;
+
+/** Oppsettet fra Konto ({ v: { order, hide } }), vasket. null når personen ikke har lagret noe. */
+export function layoutPref(pref) {
+  const v = pref?.v;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const list = (a) => (Array.isArray(a) ? [...new Set(a.filter((k) => typeof k === 'string' && KEY_RE.test(k)))].slice(0, MAX_KEYS) : []);
+  return { order: list(v.order), hide: list(v.hide) };
+}
+
+/**
+ * Rekkefølgen på forsiden. widgets: [{ key, priority, hero }] (kortene og eventuelt «Kom i gang»). Uten oppsett:
+ * etter prioritet (skallet gir webkamera og stasjonskortet det kom fra, høyest, så været står øverst), med «Kom i gang»
+ * som nummer to. Med oppsett: order først, så nye kort etter vanlig rekkefølge, uten dem som er skjult. Gir
+ * { shown, hidden, hero }, der hero er nøkkelen som vises stort: et hero-kort, bare når det står øverst.
+ */
+export function arrange(widgets, layout = null) {
+  const start = widgets.find((w) => w.key === START) || null;
+  const byPri = widgets.filter((w) => w !== start).sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  const base = start ? [...byPri.slice(0, 1), start, ...byPri.slice(1)] : byPri;
+  const heroOf = (list) => (list[0]?.hero ? list[0].key : null);
+  if (!layout) return { shown: base, hidden: [], hero: heroOf(base) };
+  const hide = new Set(layout.hide);
+  const at = new Map(layout.order.map((k, i) => [k, i]));
+  const known = base.filter((w) => at.has(w.key)).sort((a, b) => at.get(a.key) - at.get(b.key));
+  const all = [...known, ...base.filter((w) => !at.has(w.key))];
+  const shown = all.filter((w) => !hide.has(w.key));
+  return { shown, hidden: all.filter((w) => hide.has(w.key)), hero: heroOf(shown) };
+}
+
+/** Flytter en nøkkel i lista (delta -1 opp, +1 ned, eller til indeks to). Gir en ny liste. */
+export function moveKey(keys, key, { delta = 0, to = null } = {}) {
+  const i = keys.indexOf(key);
+  if (i < 0) return [...keys];
+  const j = Math.max(0, Math.min(keys.length - 1, to ?? i + delta));
+  const out = keys.filter((k) => k !== key);
+  out.splice(j, 0, key);
+  return out;
+}
+
+/** Oppsettet som lagres: rekkefølgen som vises og det som er skjult. */
+export function layoutOf(shownKeys, hiddenKeys) {
+  return { order: shownKeys.filter((k) => KEY_RE.test(k)).slice(0, MAX_KEYS), hide: [...new Set(hiddenKeys.filter((k) => KEY_RE.test(k)))].slice(0, MAX_KEYS) };
+}
