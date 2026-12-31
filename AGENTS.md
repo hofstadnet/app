@@ -15,6 +15,9 @@ binding. Skallet har ingen database og ingen kopi av tjenestenes kode.
 | `npm run test:unit` | Etter endringer i `src/`, `infra/` eller `wrangler.jsonc` |
 | `npm run dev` | Lokalt på http://localhost:4345/ |
 
+Hele appen med alle delene lokalt, og en full gjennomgang som bruker: skillen
+[test-hele-appen](.claude/skills/test-hele-appen/SKILL.md). Legg nye fallgruver inn der.
+
 ## Regler
 
 - Følg de felles retningslinjene i https://github.com/hofstadnet/guidelines.

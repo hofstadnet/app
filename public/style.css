@@ -52,7 +52,7 @@ a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align
 
 /* Etter innlogging: «I dag» */
 .today { display: grid; gap: 16px; }
-.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); align-items: start; }
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 /* Murverk: skallet setter grid-row-end: span N etter høyden på kortet (app.js masonry), så korte kort ikke lager hull */
 .cards.mason { grid-auto-rows: 4px; row-gap: 0; }
 .cards.mason > * { margin-bottom: 16px; }

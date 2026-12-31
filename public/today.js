@@ -8,7 +8,8 @@ export function safeHref(part, href) {
   const h = str(href, 300);
   if (!h) return '';
   if (h.startsWith('#')) return `${part}/${h}`;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(h) || h.startsWith('/') || h.startsWith('\\') || h.split(/[/?#]/).includes('..')) return '';
+  // Nettleseren leser \ som / og %2e som punktum, og fjerner tabulator og linjeskift, så de stoppes også.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(h) || h.startsWith('/') || /[\\\u0000-\u001f\u007f]|%2e/i.test(h) || h.split(/[/?#]/).includes('..')) return '';
   return `${part}/${h}`;
 }
 
