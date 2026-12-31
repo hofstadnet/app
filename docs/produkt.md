@@ -89,9 +89,12 @@ bruker den ikke.
 Hvert kort er en widget personen kan flytte, fjerne og legge til igjen med «Tilpass» på «I dag» (dra i håndtaket,
 eller pilene med tastatur). Nøkkelen er `<del>:<id>`, så gi kortene en fast `id`. Bildene i et kort (webkamera) blir en
 egen widget, `<del>:<id>-kamera`, og uten eget oppsett står webkameraet øverst og stasjonskortet det kom fra rett under:
-været er det viktigste på forsiden. Så kommer «Kom i gang» (nøkkel `hn:start`), og resten etter `priority`. En ny pilot
-(med «Kom i gang») ser ikke de tomme kortene (rolig status uten tall, rader, stasjoner, bilder eller knapp, som «Ingen
-favoritter ennå»): stegene sier det samme. Det første kortet fra Været står over «Kom i gang», ellers står den øverst.
+været er det viktigste på forsiden. Resten følger `priority`. En ny pilot får i tillegg «Kom i gang» (nøkkel `hn:start`)
+som nummer to: bare det første kortet står over den, og bare når det er fra Været (webkameraet når det finnes, ellers
+det første stasjonskortet). Har en ny pilot webkamera, står altså stasjonskortet det kom fra rett under «Kom i gang», ikke
+rett under kameraet (`arrange()` i `public/today.js`). Uten kort fra Været står «Kom i gang» øverst. En ny pilot ser ikke
+de tomme kortene (rolig status uten tall, rader, stasjoner, bilder eller knapp, som «Ingen favoritter ennå»): stegene
+sier det samme.
 
 - Oppsettet lagres i Konto under nøkkelen `forside` i rommet `app` (`PUT api/konto/prefs/forside` på app, over
   bindingen til Konto), som `{ "v": { "order": [nøkler], "hide": [nøkler], "preset"? } }`. Det følger personen mellom
