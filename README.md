@@ -80,8 +80,9 @@ Planen for overgangen fra de gamle adressene står i [docs/flytting.md](docs/fly
 ## Ny del
 
 1. Tjenesten bruker relative adresser og har en Worker i samme Cloudflare-konto.
-2. Legg delen i `src/parts.js` (id, binding, vert, navn, tekst og stier som skal stoppes), bindingen i
-   `wrangler.jsonc` og id-en i `infra/terraform.tfvars`. Testene sjekker at de tre stemmer.
+2. Legg delen i `src/parts.js` (id, binding, vert, navn, tekst, stier som skal stoppes, og `smoke`: åpne stier og stier
+   Access skal stoppe), bindingen i `wrangler.jsonc` og id-en i `infra/terraform.tfvars`. Testene sjekker at de tre
+   stemmer, og at delen har med seg kontrollen etter publisering.
 3. Legg aud-en fra Access-appen (`tofu output access_aud`, eller planen etter apply) til i `ACCESS_AUD` hos tjenesten.
 
 ## Kommandoer
@@ -95,7 +96,8 @@ Planen for overgangen fra de gamle adressene står i [docs/flytting.md](docs/fly
 ## Publisering
 
 [deploy.yml](.github/workflows/deploy.yml) tester på hver pull request og publiserer fra `main` i miljøet `production`
-når `APP_HOSTNAME` er satt. [infra.yml](.github/workflows/infra.yml) lager Access-appen etter godkjenning. Oppsettet
+når `APP_HOSTNAME` er satt. Etter publiseringen sjekker `scripts/smoke.mjs` forsiden, hver del i `src/parts.js` (åpne
+stier og at Access stopper API-et) og at fellespakken fra Konto kommer gjennom, ikke den tomme reserven. [infra.yml](.github/workflows/infra.yml) lager Access-appen etter godkjenning. Oppsettet
 første gang står i [infra/README.md](infra/README.md).
 
 ## Sikkerhet
