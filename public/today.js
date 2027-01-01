@@ -39,18 +39,28 @@ export function cleanImage(part, im) {
   return src && !src.includes('#') && label ? { id: idOf(im.id), src, label, href: safeHref(part, im.href), timeline: im.timeline === true, ...(idOf(im.station) ? { station: idOf(im.station) } : {}) } : null;
 }
 
-/** Vasker kortene fra én del: høyst 3, kjente typer, tekst og tall. */
+/** Høyst så mange kort per del. */
+export const MAX_CARDS = 4;
+
+/** Vasker kortene fra én del: høyst 4, kjente typer, tekst og tall. */
 export function cleanCards(part, body) {
   if (!body || body.v !== 1 || !Array.isArray(body.cards)) return [];
   return body.cards.slice(0, 10).map((c) => {
-    const kind = ['list', 'stat', 'status'].includes(c?.kind) ? c.kind : null;
+    const kind = ['list', 'stat', 'status', 'map'].includes(c?.kind) ? c.kind : null;
     if (!kind) return null;
     const card = {
       part, id: str(c.id, 40), title: str(c.title, 80), kind, href: safeHref(part, c.href),
       priority: Math.max(0, Math.min(100, Number(c.priority) || 0)), hero: c.hero === true,
       tone: TONES.includes(c.tone) ? c.tone : 'calm', value: str(c.value, 40), unit: str(c.unit, 20), note: str(c.note, 160),
-      rows: [], stations: [], images: [], viewer: viewerOf(part, c.viewer), action: null,
+      rows: [], stations: [], images: [], viewer: viewerOf(part, c.viewer), action: null, map: null,
     };
+    // Kartet: modulen i delen lager det (mount(boks, { ids })), med favorittene. Uten gyldig modul: ikke noe kort.
+    if (kind === 'map') {
+      const module = viewerOf(part, c.map?.module);
+      if (!module) return null;
+      const ids = Array.isArray(c.map.ids) ? [...new Set(c.map.ids.map(idOf).filter(Boolean))].slice(0, 20) : [];
+      card.map = { module, ids };
+    }
     if (kind === 'list' && Array.isArray(c.rows)) {
       card.rows = c.rows.slice(0, 5).map((r) => ({ label: str(r?.label, 60), value: str(r?.value, 40), tone: TONES.includes(r?.tone) ? r.tone : '', href: safeHref(part, r?.href) }));
     }
@@ -62,7 +72,7 @@ export function cleanCards(part, body) {
       if (href) card.action = { label: str(c.action.label, 40), href };
     }
     return card.title ? card : null;
-  }).filter(Boolean).slice(0, 3);
+  }).filter(Boolean).slice(0, MAX_CARDS);
 }
 
 /** Slår sammen kortene fra alle delene: høyest prioritet først, og høyst ett hero-kort (det viktigste). */
@@ -227,11 +237,12 @@ export function emptyCard(c) {
 /**
  * Ferdige oppsett under Tilpass (Codex-gjennomgangen 31.12., kap. 8–9). Et valgt oppsett lagres som { preset } og regnes
  * ut fra kortene hver gang, så nye kort havner riktig. Flytter personen noe selv, blir det et eget oppsett.
- * Widgetene: { key, part, priority, cam (bare webkamera), places (stasjoner), empty }.
+ * Widgetene: { key, part, priority, cam (bare webkamera), places (stasjoner), map (kartet), empty }.
  */
 export const PRESETS = [
   { id: 'vaer', name: 'Vær først', note: 'Webkamera og favorittene øverst, så resten' },
-  { id: 'steder', name: 'Sammenlign steder', note: 'Bare favorittstasjonene og kameraene, til å sammenligne' },
+  { id: 'kart', name: 'Kart først', note: 'Kartet med vinden nå øverst, så været' },
+  { id: 'steder', name: 'Sammenlign steder', note: 'Bare favorittene, kameraene og kartet, til å sammenligne' },
   { id: 'enkel', name: 'Enkel', note: 'Ett kort fra Været og ett fra Flylogg' },
   { id: 'flylogg', name: 'Flylogg først', note: 'Turene dine øverst, så været' },
 ];
@@ -243,15 +254,19 @@ export function presetLayout(id, widgets) {
   const start = widgets.some((w) => w.key === START) ? [START] : [];
   const keys = (list) => list.map((w) => w.key);
   const wx = cards.filter((w) => w.part === 'vaeret');
-  const rank = (w) => (w.cam ? 0 : w.places ? 1 : 2);
+  const rank = (w) => (w.cam ? 0 : w.places ? 1 : w.map ? 2 : 3);
   const wxFirst = [...wx].sort((a, b) => rank(a) - rank(b) || pri(a, b));
   const rest = (used) => cards.filter((w) => !used.includes(w));
   let shown;
   if (id === 'vaer') shown = [...wxFirst, ...rest(wx)];
+  else if (id === 'kart') {
+    const maps = cards.filter((w) => w.map);
+    shown = [...maps, ...wxFirst.filter((w) => !w.map), ...rest([...maps, ...wx])];
+  }
   else if (id === 'flylogg') {
     const fl = cards.filter((w) => w.part === 'flylogg');
     shown = [...fl, ...wxFirst, ...rest([...fl, ...wx])];
-  } else if (id === 'steder') shown = wxFirst.filter((w) => w.cam || w.places);
+  } else if (id === 'steder') shown = wxFirst.filter((w) => w.cam || w.places || w.map);
   else {
     const one = (list) => list.find((w) => !w.empty) || list[0];
     shown = [one(wxFirst), one(cards.filter((w) => w.part === 'flylogg'))].filter(Boolean);

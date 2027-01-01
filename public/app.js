@@ -107,6 +107,14 @@ function cardEl(c, big = false) {
     card.append(ul);
   }
   if (c.images.length) card.append(imagesEl(c.images, c.viewer));
+  if (c.kind === 'map' && c.map) {
+    const box = el('div', 'mapcard');
+    box.dataset.module = c.map.module;
+    box.dataset.ids = c.map.ids.join(',');
+    box.append(el('p', 'map-wait', 'Henter kartet …'));
+    card.append(box);
+    card.classList.add('map');
+  }
   if (c.note) card.append(el('p', 'note', c.note));
   if (c.action) { const a = el('a', 'btn hn-btn', c.action.label || 'Åpne'); a.href = c.action.href; card.append(a); }
   return card;
@@ -448,7 +456,7 @@ function buildWidgets(cards, hasStart) {
         card: { ...c, title: 'Webkamera', kind: 'status', tone: 'calm', note: '', rows: [], stations: [], action: null, value: '' } });
     }
     const only = c.images.length && c.kind === 'status' && !c.note ? null : { ...c, images: [] };
-    if (only) out.push({ key, part: c.part, title: c.title, priority: c.priority + lift, hero: c.hero, places: c.stations.length > 0, empty: emptyCard(c), card: only });
+    if (only) out.push({ key, part: c.part, title: c.title, priority: c.priority + lift, hero: c.hero, places: c.stations.length > 0, map: c.kind === 'map', empty: emptyCard(c), card: only });
   }
   if (hasStart) out.push({ key: START, part: null, title: 'Kom i gang', priority: 0, hero: false });
   return out;
@@ -519,6 +527,7 @@ function renderToday() {
   $('cards').replaceChildren(...nodes);
   renderStart();
   masonry();
+  mountMaps();
   // En del som ikke svarte, er ikke det samme som ingen kort: si hvilke som mangler
   const any = shown.length > 0;
   const notes = [];
@@ -530,6 +539,24 @@ function renderToday() {
 }
 
 // Tilpass: lista med det som vises (dra i håndtaket eller bruk pilene, fjern med krysset) og det som kan legges til.
+// Kartet i et kort (kind map, docs/produkt.md): modulen fra delen lager det i boksen, med favorittene. Kartene fra
+// forrige tegning stoppes først. Laster ikke modulen, står en lenke til kartet i delen.
+let mapStops = [];
+function mountMaps() {
+  for (const stop of mapStops) { try { stop(); } catch { /* allerede borte */ } }
+  mapStops = [];
+  for (const box of document.querySelectorAll('#cards .mapcard')) {
+    viewerMod(box.dataset.module).then(async (mod) => {
+      if (!box.isConnected) return;
+      if (typeof mod?.mount !== 'function') throw new Error('ingen modul');
+      const stop = await mod.mount(box, { ids: box.dataset.ids ? box.dataset.ids.split(',') : [] });
+      if (typeof stop === 'function') { if (box.isConnected) mapStops.push(stop); else stop(); }
+    }).catch(() => {
+      if (box.isConnected) box.replaceChildren(el('p', 'map-wait', 'Fikk ikke vist kartet nå.'));
+    });
+  }
+}
+
 // Murverk på brede skjermer: hvert kort tar så mange rader på 4 px som høyden trenger, så kortene pakkes uten hull
 // under de korte. Følger med når bilder lastes eller teksten brytes på nytt (ResizeObserver). Én kolonne: vanlig flyt.
 let masonObs = null;

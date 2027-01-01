@@ -59,7 +59,7 @@ bruker den ikke.
   "rows": [ { "label": "Heia", "value": "4 (6) NV", "tone": "ok" } ] } ] }
 ```
 
-- `kind`: `list` (høyst 5 `rows`), `stat` (`value`, `unit`, `note`) eller `status` (`tone`, `note`).
+- `kind`: `list` (høyst 5 `rows`), `stat` (`value`, `unit`, `note`), `status` (`tone`, `note`) eller `map` (kart, se under).
 - En rad i `list` kan ha `href` (relativ til delens prefiks), så raden åpner det den viser.
 - `list` kan også ha `stations` (høyst 5), så stasjonene ser ut som stasjonskortet i Været: retningsringen med
   sektorene, navnet med en kort linje (retning, hvordan den passer, temperatur, alder) og vind og kast. Felt: `label`,
@@ -76,6 +76,12 @@ bruker den ikke.
   skallet lenken. Ctrl/Cmd-klikk åpner lenken som vanlig. Stasjoner og bilder har `id` (delens egen), og bilder kan ha
   `timeline` når kameraet har bilder bakover, og `station` (stasjonen kameraet hører til), så delen kan hente
   kameraet med kreditering, kilde og deling som på sin egen side.
+- `map` (med `kind` `map`) er `{ module, ids }`: en modul rett under delens prefiks (som `mapcard.js` i Været) og
+  høyst 20 id-er (favorittene). Skallet laster modulen (`import('/<del>/<module>')`) og kaller `mount(boks, { ids })`,
+  som lager kartet i boksen og gir en funksjon som stopper det. Delen henter selv det kartet viser, med samme tilgang
+  som ellers, og bruker sitt eget kart (Været: samme bakgrunnskart, zoom, fullskjerm og vindmerker som i Været).
+  Skallet stopper kartet før forsiden tegnes på nytt. Feiler modulen, står «Fikk ikke vist kartet nå». Et eldre skall
+  viser ikke kortet. Fra 1200 px tar kartet to kolonner, som webkameraet.
 - Skallet sender ingenting fra nettleseren med kortene. Favoritter og andre valg henter delen selv for den som er
   logget inn (Været fra Konto, `api/konto/prefs`), så en annen pilot på samme PC aldri får sine. Uten favoritter gir
   delen et rolig kort som forklarer hvordan man legger dem til.
@@ -83,7 +89,7 @@ bruker den ikke.
   når de kommer, med «Henter kortene fra …» imens. Først når en del ikke har svart på 8 s eller svarer med feil, står
   det «Fikk ikke hentet kortene fra …». Valgene i Konto (oppsettet og «hoppet over») hentes samtidig med kortene.
 - `tone`: `ok`, `warn`, `bad` eller `calm`. Skallet velger fargene.
-- `priority` 0–100 avgjør rekkefølgen i «I dag» når personen ikke har satt opp forsiden selv. Høyst 3 kort per del.
+- `priority` 0–100 avgjør rekkefølgen i «I dag» når personen ikke har satt opp forsiden selv. Høyst 4 kort per del.
 - Et kort med `hero: true` (høyst ett, og bare når det er viktig nå) vises stort når det står øverst, med `action`
   (`label`, `href`).
 
@@ -107,8 +113,8 @@ sier det samme.
 - Svarer ikke app sin `api/konto/prefs`, er «Tilpass» sperret, så standard ikke skriver over det personen har.
 - Kort som ikke står i `order` (nye fra delene), kommer etter dem personen har ordnet, så ingenting nytt forsvinner. Kort
   som mangler når man lagrer (delen svarte ikke), står igjen i oppsettet der de sto.
-- Ferdige oppsett øverst i Tilpass (`PRESETS` i `public/today.js`): Vær først, Sammenlign steder (bare stasjonskort og
-  webkamera), Enkel (ett kort fra Været og ett fra Flylogg) og Flylogg først. Et valgt oppsett lagres som `preset` og
+- Ferdige oppsett øverst i Tilpass (`PRESETS` i `public/today.js`): Vær først, Kart først, Sammenlign steder (bare
+  stasjonskort, webkamera og kartet), Enkel (ett kort fra Været og ett fra Flylogg) og Flylogg først. Et valgt oppsett lagres som `preset` og
   regnes ut fra kortene hver gang. Flytter personen noe selv, blir det «Eget oppsett».
 - Feiler lagringen, blir man stående i Tilpass med en melding.
 - På brede skjermer bruker «I dag» hele bredden, og kortene pakkes som murverk (hver tar så mange rader på 4 px som
