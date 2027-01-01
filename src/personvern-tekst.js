@@ -3,195 +3,50 @@
 // kommer når appen får engelsk. Ankrene (#felles, #flylogg, #vaeret, #luftrom, #status,
 // #kunnskap) er lenket til fra delene og endres ikke. Endres det som lagres, eller tjenestene en del bruker, endres
 // teksten her i samme omgang (beslutning 0005). Ingen navn på kilder uten åpent API.
+const S = (heading, text) => ({ heading, text });
 export const NB = {
-  "title": "Personvern",
-  "description": "Hva app.hofstad.net med Flylogg, Været, Status og Kunnskap lagrer om deg, og hva den ikke lagrer.",
-  "summary": "Personvernet for app.hofstad.net: Flylogg, Været, Status og Kunnskap, og de egne adressene til Flylogg, Været og Status. Siden har innlogging og lagrer bare det den trenger, som beskrevet her. Du kan lese alt dette uten å logge inn.",
-  "contents": "Innhold",
-  "updated": "Sist endret 1. januar 2027.",
-  "sites": [
-    {
-      "id": "felles",
-      "heading": "Felles for hele appen",
-      "sections": [
-        {
-          "heading": "Hvem som står bak",
-          "text": "app.hofstad.net, med Flylogg, Været, Status og Kunnskap, drives privat av meg. Flylogg, Været og Status har også egne adresser (flights.hofstad.net, wx.hofstad.net og status.hofstad.net), med det samme personvernet som her. Bloggen på hofstad.net har sin egen personvernside. Ingen av sidene har annonser eller sporing, og ingenting selges eller deles med andre for deres bruk. Ta kontakt med meg for spørsmål, innsyn, retting eller sletting."
-        },
-        {
-          "heading": "Innlogging",
-          "text": "Flylogg, Været og den avanserte delen av Status har innlogging med Google gjennom Cloudflare Access. Bare adresser jeg har gitt tilgang, slipper inn. Cloudflare Access setter en informasjonskapsel på hver side som holder deg innlogget i 24 timer, og logger innlogginger med tidspunkt, e-postadresse og IP-adresse. Google får vite at du logger inn."
-        },
-        {
-          "heading": "Felles innlogging på tvers",
-          "text": "Når du er innlogget på én av sidene, setter den informasjonskapselen hn_innlogget=1 på hele domenet, så de andre sidene vet at de kan logge deg inn uten et trykk. Den har ingenting om deg, varer i ett døgn og fjernes når du logger ut. Den gir aldri tilgang i seg selv: sidene sjekker alltid innloggingen fra Cloudflare Access. I tillegg husker fanen at den har prøvd én gang, så det aldri blir en løkke, og nettleseren husker det hvis kontoen din ikke har tilgang til en side, til du er innlogget der igjen. Mens innloggingen står, husker fanen også navnet ditt, nivået og hvilke deler du har fra Konto, så menyen er ferdig med en gang når du bytter side. På app.hofstad.net husker fanen også hvilken del du sist var i, og menyen til den (ingenting om deg), så «I dag» viser den samme menyen. Det glemmes når fanen lukkes eller du logger ut. Forsiden på app.hofstad.net lagrer også sine egne filer i nettleseren, så den kan si fra og vise veien videre når du er uten nett. Den lagrer ingenting om deg. Bloggen på hofstad.net leser ikke noe av dette, og får bare informasjonskapselen sendt med fordi den ligger på samme domene."
-        },
-        {
-          "heading": "Konto og nivåer",
-          "text": "Flylogg, Været og Status deler én felles konto, som vises under /konto/ på hver side. Kontoen lagrer ikke e-postadressen din, bare en sjekksum (SHA-256) og en forkortet adresse (første bokstav og domenet), og i tillegg navnet ditt, nivået (Basic, Premium, VIP eller Admin), hvilke sider du har tilgang til, eventuelle unntak for deg, når du ble lagt til og når du sist var innom (høyst én gang i timen). Tokenene til API og MCP for alle sidene ligger også der: bare en sjekksum av tokenet, navnet, hvilke sider det gjelder, når det ble laget og utløper, og når det sist ble brukt. Kontoen lagrer også favorittstasjonene dine og området du har valgt på Flyvær i Været, så de følger deg mellom enheter, hvilke steg i «Kom i gang» på app.hofstad.net du har hoppet over (bare navnet på steget), og hvordan du har satt opp forsiden der (hvilke kort som vises, og i hvilken rekkefølge). Posisjonen din lagres aldri der, og dette slettes når du fjernes fra kontoen. Endringer i tilganger og tokener logges med tid, handling og hvem som gjorde det, og loggen ses bare av meg. Sidene spør kontoen over en intern kobling hos Cloudflare, og svaret huskes i høyst ett minutt. Under Konto › Innstillinger kan du laste ned alt sidene har om deg i én ZIP-fil: kontoen og valgene dine, og turene, sporene, utstyret og profilen fra Flylogg. Fila lages i nettleseren din, har bare dine egne data og ingen tokener, og lagres ikke hos oss. Kontoen har ingen egen adresse og sender ingenting til andre. En sikkerhetskopi av kontoen tas hver natt og ligger hos Cloudflare. Det som slettes, forsvinner fra den etter høyst fem uker, og fra den krypterte kopien hos Backblaze etter høyst ti uker."
-        },
-        {
-          "heading": "Meld fra",
-          "text": "Nederst i menyen på alle sidene kan du melde fra om feil eller forslag. Meldingen lagres i den felles kontoen med teksten du skriver, om det er en feil, et forslag eller annet, adressen til siden du sto på (uten det som står etter «?»), hvilken del det var, skjermstørrelsen, lys eller mørk visning, en kort beskrivelse av nettleseren (for eksempel «Safari på iOS», ikke hele nettleserinfoen), tidspunktet og hvem du er i kontoen. Hvis du vil, følger et skjermbilde av det du ser med. Det lages i nettleseren din, du ser det før du sender, og du kan ta det bort. Det kan vise navn og turer til andre, som på skjermen. Skjermbildet lagres uten skjult informasjon fra filen (metadata). Bare administratorene leser meldingene. Skjermbildet slettes etter 90 dager og meldingen etter ett år, og alt slettes når du fjernes fra kontoen. Meldingene er ikke med i sikkerhetskopien. Dine egne meldinger (uten skjermbildet) er med under «Last ned alt ditt» i Konto."
-        },
-        {
-          "heading": "Lys eller mørk visning",
-          "text": "Mørk visning er standard. Trykker du på bryteren for lys eller mørk visning (eller velger «som systemet» i Flylogg), lagres valget i nettleseren din og i informasjonskapselen hn_visning på hele domenet, så alle sidene viser det samme, også bloggen på hofstad.net. Den har bare valget (light, dark eller auto), varer i ett år, settes først når du velger, og leses bare av nettleseren. Den sendes ikke til noen andre."
-        },
-        {
-          "heading": "Logger",
-          "text": "Loggene fra sidene har aldri IP-adresse, nettleserinfo, søkeord eller annet etter «?» i adressen, eller innhold fra det du sender inn. Hvert kall fra nettleseren til Flylogg, Været og Status får en ny, tilfeldig sporings-ID, så jeg kan finne igjen ett kall som feilet. Den lagres ikke i nettleseren, gjenbrukes ikke og kobles aldri til deg. Den står i loggen for kallet, som Cloudflare tar vare på i 7 dager, og ved en feil vises de første tegnene som feilkode."
-        },
-        {
-          "heading": "Drift og underleverandører",
-          "text": "Alle sidene leveres gjennom Cloudflare, som behandler tekniske opplysninger som IP-adresse for å levere sidene og stoppe angrep. Databasene og sikkerhetskopiene ligger hos Cloudflare i Vest-Europa. En kryptert kopi av sikkerhetskopiene ligger hos Backblaze i Nederland, på en egen konto. Den krypteres før den sendes, med en nøkkel bare jeg har, så Backblaze kan ikke lese den. Innloggingen går gjennom Cloudflare Access og Google. Kildekoden ligger hos GitHub, og reservesiden for Status leveres av GitHub Pages."
-        }
-      ]
-    },
-    {
-      "id": "flylogg",
-      "heading": "Flylogg",
-      "sections": [
-        {
-          "heading": "Innlogging",
-          "text": "Flylogg får bare e-postadressen din fra innloggingen, og lagrer den ikke i databasen: der står bare en sjekksum (SHA-256) som kobler adressen til brukeren din. Tilgangen gis bare i den felles kontoen (se Konto og nivåer over), og Flylogg spør den når du logger inn. Navnet ditt kommer derfra første gang, og klubben fra en forespørsel om medlemskap som jeg godkjenner. Tokener til API og MCP lages også i kontoen. Forsiden av Flylogg setter ingen informasjonskapsler utover innloggingen og valget av visning."
-        },
-        {
-          "heading": "Hva som lagres",
-          "text": "Turene du logger: dato, tider, startsted og landing, vinge, vind, notater, hva du lærte, vurderinger, statistikk og sporfilen (IGC eller KML). Serveren lagrer et lite sammendrag av sporet (antall punkter, tid og lengde) for å sjekke tallene på turen. I tillegg utstyret ditt (med sjekkene, ompakkingene og vedlikeholdet du fører i loggen og hvem som gjorde dem, og serienummer og lenker du legger inn), egne startsteder, oppgavene du lager (punkter med posisjon, og resultatet for turene du har flydd dem med), innstillinger (også samlingene du lager, med navn, datoer og notat, som bare du ser) og profilen: sertifikater, en kort tekst om deg og et profilbilde hvis du laster opp et. Profilbildet og klubblogoen lagres uten den skjulte informasjonen som ofte følger med bilder (posisjon, kamera, serienummer, tidspunkt, navn og kommentarer), og uten miniatyrbilder. Nøkler til API-et lagres bare som sjekksum, og en kobling til en annen flylogg lagres kryptert. Når du sist brukte Flylogg, lagres som ett tidspunkt som skrives over (høyst én gang i timen), ikke som en logg. Bare jeg ser det."
-        },
-        {
-          "heading": "Hvem som ser hva",
-          "text": "Hver tur er privat, for klubben eller for alle brukerne av Flylogg. Nye turer er synlige for alle brukerne av Flylogg, med mindre du har valgt noe annet. Bare de jeg har gitt tilgang, kan logge inn, og siden er ikke åpen for andre. Andre ser aldri notatene, vurderingene eller hendelsene dine. De som kan se en tur, ser vingenavnet og kan hente sporet med tid, posisjon og høyde, også posisjoner før avgang og etter landing. Resten av sporfilen, som navn, instrument og filnavn, får bare du. Statistikken din er bare synlig for deg, med mindre du velger klubben eller alle. Piloter i samme klubb ser navnene til hverandre, og profilen din hvis du velger å vise den. Jeg ser navn, klubb og når brukerne ble opprettet, og kan endre klubbene."
-        },
-        {
-          "heading": "Turer fra andre piloter",
-          "text": "Du kan hente inn turer fra andre flylogger der de er offentlige: fra piloter i klubbene du velger, og fra andre som fløy fra samme startsted samme dag som deg. Navn, klubb, dato, tider, distanse, vinge, startsted og spor lagres, og tall som regnes ut fra sporet (høyder, termikk, avgang og landing). Radene fra sidene de hentes fra, tas vare på som de var (uten kommentarer og uten navnet på den som var logget inn), så de kan leses på nytt hvis tolkingen rettes. Disse turene vises bare for den som hentet dem inn, og aldri gjennom API-et. Turene jeg har hentet inn, kan jeg også la dem med nivået VIP eller Admin i kontoen se. De kan bare se dem, ikke endre eller slette dem, og de ser ikke piloter som er skjult eller har egen bruker i Flylogg. Unntaket er piloten selv: får piloten en bruker i Flylogg, kan jeg gi piloten en kopi av turene sine. De importeres i loggen til piloten første gang piloten logger inn, og piloten kan endre eller slette dem som andre turer. Den som hentet dem, kan skjule eller slette en pilot. Da slettes også radene om piloten. Jeg kan også velge hvilket av produsentens fargevalg vingen til en pilot har, så den vises med riktig farge i 3D. Det lagres som piloten, modellen og fargevalget, og ses bare av meg. På samme måte kan jeg velge om piloten vises som en nøytral, kvinnelig eller mannlig figur under vingen i 3D. Det lagres bare som valget av figur, brukes bare i 3D og ses bare av meg. Vil du ikke være med, ta kontakt med meg, så blir du fjernet. Ett unntak: for noen startsteder sendes tall per dag til Været (antall piloter, lengste tur og høyeste termikktopp), uten navn, så Været kan lære hvordan været var på gode flydager. Der ser bare jeg dem."
-        },
-        {
-          "heading": "Startstedsregisteret",
-          "text": "Startstedene fra flyloggen der klubbturene hentes, er felles for alle brukerne, og bare jeg legger dem inn. Henter du startsteder eller detaljer om dem med bokmerket som mangler i registeret, lagres de som forslag med hvem som sendte dem. Bare jeg ser forslagene, og godtar eller avviser dem. Et godtatt startsted husker hvem det kom fra. Startsteder uten koordinater kan få en posisjon regnet ut fra første punkt i sporene du har hentet derfra. Den lagres som forslag på samme måte, uten selve sporene."
-        },
-        {
-          "heading": "Kart, terreng og stedsnavn",
-          "text": "Kart, flyfoto, terreng, stedsnavn, høyder og vær hentes av nettleseren din fra Kartverket, Geonorge, OpenStreetMap, Esri, Amazon Web Services og Open-Meteo. De får vite hvilket område du ser på, og noen ganger koordinatene til et startsted og en dato. Når du lager et bilde av et kart med «Del bilde», henter serveren kartflisene i utsnittet på nytt, uten noe om deg. Ved import slås ukjente startsteder opp i OpenStreetMap hos FOSSGIS i Tyskland. Startsteder i nærheten hentes av serveren fra klubbens flystedsregister og pgpilot.app. Luftrommet hentes fra den felles luftromstjenesten (se under). Kommende konkurranser hentes av serveren fra to sider for konkurranser (vist i Flylogg) hver 6. time, uten noe om deg. Én gang i uka leser serveren også lista over godkjente vinger, seler og nødskjermer hos et testorgan og modellsidene til noen produsenter, for å se hva som er nytt på markedet. Det gjøres uten noe om deg, og bare navn, produsent, testnummer og dato tas vare på. Modellvær, værvarsel og målinger fra værstasjonene rundt et startsted hentes fra Været (se under). Bare området eller posisjonen og datoen sendes dit, aldri hvem som fløy eller spør. Siden husker når du sist så konkurranselisten, så nye konkurranser kan merkes."
-        },
-        {
-          "heading": "Spør om turene",
-          "text": "På «Spør om turene» i Flylogg kan du stille spørsmål om turene i vanlig tekst, også om ruter, som «fra ett startsted mot et fjell via et annet». Det er for meg og dem med nivået VIP eller Admin i Konto, og svarene gjelder bare turene du ellers kan se i Flylogg. Spørsmålet og treffene sendes til en tjeneste med en språkmodell, som tolker spørsmålet og skriver svaret. Treffene er dato, startsted, landing, vinge, gren og tall fra turene, aldri notater, e-postadresser eller navn på piloter. Tallene, lista over turene og kartet kommer fra databasen vår, ikke fra språkmodellen. Når du spør om et fjell eller et annet sted, slås bare navnet opp i Kartverkets stedsnavnregister. Et oppfølgingsspørsmål får med de tre forrige spørsmålene og svarene fra siden din. Spørsmålene lagres og logges ikke hos oss: bare hvor mange spørsmål og hvor mye tekst som ble sendt per måned, og hvor mange spørsmål hver person har stilt denne måneden, for taket per person. Tjenesten ligger utenfor EU/EØS, og etter leverandørens regler slettes forespørslene der vanligvis innen 30 dager."
-        },
-        {
-          "heading": "API-et",
-          "text": "Du kan lage nøkler som gir lesetilgang til turene dine, for eksempel for en AI-assistent. En nøkkel kan også lese turer andre har delt med klubben eller alle, med navn og spor, slik du ser dem i Flylogg, og startstedsregisteret (navn, posisjon og beskrivelse av startstedene, slik brukerne av den flyloggen har skrevet dem). Turene som er hentet inn fra andre flylogger, er aldri med. Nøklene vises bare én gang og kan slettes når som helst. For hver nøkkel lagres når den sist ble brukt, og hvor mange kall den har gjort i dag, som ett tall som skrives over hver dag. Det brukes til grensen for hvor mye en nøkkel kan brukes."
-        },
-        {
-          "heading": "I nettleseren",
-          "text": "Flylogg lagrer valget av lys eller mørk visning og av design, siden du var på da du logget inn, når andre piloter var i lufta, og en kopi av turlisten din med turene andre har delt med deg, i nettleseren din, så turene åpnes raskere. Sammen med kopien lagres navnet ditt, klubben, nivået og innstillingene dine i Flylogg (ikke e-postadressen), så du kan lese egne turer uten nett i opptil 30 dager etter at de sist ble hentet. Uten nett står det når de ble hentet, og ingenting kan endres. Sidens egne filer lagres også i nettleseren, så Flylogg åpner uten nett, men aldri noe fra serveren om deg. Deler du sporfiler til Flylogg fra en annen app på telefonen, ligger de i nettleseren til Logg tur har lest dem inn, og høyst ett døgn. De sendes til Flylogg først når du lagrer turene. Kopien, det som lagres sammen med den, og tidene for de andre pilotene slettes når du logger ut, når innloggingen er utløpt og når en annen bruker logger inn i samme nettleser. Ingenting av dette sendes videre."
-        },
-        {
-          "heading": "Logger",
-          "text": "En revisjonslogg som bare jeg ser, viser hvem som ga eller fjernet tilgang, slettet noe, laget en API-nøkkel eller endret klubben, med navn og tidspunkt. Radene slettes etter ett år, også når kontoen er slettet før det. Tall om størrelse, svartider og feil lagres uten kobling til brukere."
-        },
-        {
-          "heading": "Sletting og kopi",
-          "text": "Sletter du en tur, slettes sporet med den. Har jeg hentet den samme turen fra en annen flylogg, blir den kopien liggende blant turene som er hentet inn. Profilbildet, nøklene og koblingene kan du slette selv, og turene kan lastes ned som ZIP eller CSV, her eller sammen med resten under «Last ned alt ditt» i Konto. Det som er lagret, blir liggende til du eller jeg sletter det. En sikkerhetskopi av brukere, innstillinger, turer, sporfiler, forslag til startstedsregisteret og turene som er hentet inn fra andre flylogger, ligger også hos Cloudflare. Det du sletter, forsvinner fra den etter høyst fem uker. En kryptert kopi av den ligger hos Backblaze i Nederland, så den tåler at noe skjer med Cloudflare. Der forsvinner det du sletter, etter høyst ti uker. Vil du slette kontoen og alt om deg, ta kontakt med meg."
-        }
-      ]
-    },
-    {
-      "id": "vaeret",
-      "heading": "Været",
-      "sections": [
-        {
-          "heading": "Innlogging og tilgang",
-          "text": "Været har samme innlogging som Flylogg. Tilgangen og nivået ditt kommer fra den felles kontoen (se Konto og nivåer over): Været spør kontoen om e-postadressen din har tilgang, og husker et ja i høyst ett minutt. Været lagrer ikke hvem som logger inn, og har ingen egen brukerprofil."
-        },
-        {
-          "heading": "Hva som lagres",
-          "text": "Været lagrer målinger fra værstasjoner og varsler fra værmodeller, ikke opplysninger om deg. Målingene, varslene, kartflisene og luftrommet hentes av serveren, så nettleseren din kontakter bare Været selv, aldri kildene eller kartleverandørene. Luftrommet kommer fra den felles luftromstjenesten (se under). Kildene er kreditert på siden."
-        },
-        {
-          "heading": "Webkameraer",
-          "text": "Noen stasjoner har webkamera. Bildene hentes av serveren når du åpner dem, så nettleseren din kontakter bare Været selv, aldri kameraene. Skjult informasjon fra kameraet (som modell, serienummer og tidspunkt i filen) tas bort før bildene lagres eller vises. For noen kameraer henter serveren også et bilde om lag hver halve time og tar vare på det i høyst 30 dager, så du kan spole tilbake, før det slettes automatisk. De vises bare for dem som er logget inn. Bildene er tatt utendørs mot fjell og himmel, men folk kan være med langt unna. Ta kontakt med meg hvis du er med på et bilde og vil ha det slettet. Som en prøve sendes noen av bildene til en tjeneste med en bildemodell, som beskriver skyer, sikt og vind på vannet. Det gjøres når det er dagslys og kan være flyvær, og én gang midt på dagen. I tillegg kan jeg selv sende et utvalg av de lagrede bildene fra de siste 30 dagene som en prøve, også fra andre tider. Høyst 600 bilder i måneden. I januar 2027 vurderes, som en prøve, også et bilde hver halve time i dagslys, høyst 1 500 den måneden. Bildene fra kameraene som hører til et startsted, vises også på stedssiden i Flylogg, hentet fra Været på samme måte. Vi lagrer bare beskrivelsen, ikke bildet på nytt, og modellen er bedt om ikke å beskrive personer, kjøretøy eller bygninger. Tjenesten ligger utenfor EU/EØS, og etter leverandørens regler slettes bildene der vanligvis innen 30 dager."
-        },
-        {
-          "heading": "Dagen forklart",
-          "text": "På Flyvær kan det stå en kort tekst om hvorfor dagen ser bra eller dårlig ut. Teksten skrives av en tjeneste med en språkmodell ut fra tallene i varselet og navnene på startstedene. Ingenting om deg, posisjonen din eller turene sendes dit. Den samme teksten deles av alle som ser de samme startstedene, og lagres hos oss i høyst 14 dager. Tjenesten ligger utenfor EU/EØS, og etter leverandørens regler slettes forespørslene der vanligvis innen 30 dager."
-        },
-        {
-          "heading": "Posisjon",
-          "text": "Trykker du på Nærmest, spør siden nettleseren om posisjonen din. Den brukes bare i nettleseren til å sortere stasjonene etter avstand, og sendes aldri til serveren. Siden husker bare at du har slått det på, ikke hvor du var."
-        },
-        {
-          "heading": "Tokener til API og MCP",
-          "text": "Tokenene lages i den felles kontoen (se Konto og nivåer over). Været lagrer bare hvor mange kall hvert token har gjort i dag, som ett tall som skrives over hver dag, sammen med kontoens id for tokenet. Været lagrer ingen e-postadresser for tokenene, og de tidligere tokenene herfra er slettet."
-        },
-        {
-          "heading": "I nettleseren",
-          "text": "Været lagrer favorittene dine, filter, sortering og visning, valget mellom kart og liste og mellom vind og temperatur, om luftrommet vises, om Nærmest er slått på, og området du har valgt på Flyvær (et startsted, et fylke, en region, en kommune eller avstanden), i nettleseren din. Favorittene og området på Flyvær lagres i tillegg i den felles kontoen, så du slipper å legge dem inn på hver enhet (se Konto og nivåer over). Første gang du logger inn på en ny enhet, slås favorittene der sammen med dem i kontoen. Den lagrer også den siste listen over stasjoner med målinger, så siden kan åpnes uten dekning, og viser hvor gamle målingene er. Den slettes når du ikke er innlogget lenger. Når du logger ut, slettes favorittene, området, valget om varsel kvelden før og listen fra nettleseren (de i kontoen blir stående). Sidens egne filer lagres i nettleseren for å virke uten nett, men aldri målingene. Utover favorittene og området sendes ingenting av dette videre. Du kan slå på et varsel kvelden før når en av favorittene kan passe for flying. Da lagres det valget i kontoen, sammen med egne grenser for vind og kast hvis du setter dem, og om kvelden leser Været favorittene dine derfra. Varselet kommer i nettleseren på enhetene der du har slått det på: Været lagrer da adressen nettleseren gir til varsler, sammen med id-en din i kontoen, når enheten ble lagt til, når et varsel sist kom fram og antall feil på rad. For hvert varsel lagres datoen det gjelder, stedene som kunne passe, når det ble laget og hvor mange enheter som tok imot det. Varslene slettes dagen etter, og ingen av delene er med i sikkerhetskopien. Alt dette kommer med under «Last ned alt ditt» i Konto, unntatt selve adressen, som er nøkkelen til enheten. Varselet sendes gjennom varseltjenesten til nettleseren (for eksempel Google, Apple, Mozilla eller Microsoft) uten innhold, og teksten hentes fra Været når varselet vises, så varseltjenesten ikke får vite noe om stedene. Slår du varselet av, slettes adressen for den enheten. Varselet kan også slås av og på under Varsler i Konto, sammen med varslene fra de andre sidene. Slår du det av der, slettes adressene for alle enhetene dine senest neste kveld. Svarer varseltjenesten at enheten er borte, eller feiler den fem ganger på rad, slettes den også. Eieren av siden får i tillegg en e-post. For å vise flyværet rundt klubben din spør Været Flylogg over en intern kobling hos Cloudflare hvilket startsted klubben oftest flyr fra. Bare startstedet brukes, og det lagres ikke. Trykker du «Nær meg» på Flyvær, sender nettleseren posisjonen din avrundet til omtrent én kilometer til Været for å velge startstedene. Den lagres ikke, verken i nettleseren eller hos Været."
-        },
-        {
-          "heading": "Kopi",
-          "text": "Databasen kan settes tilbake til et tidspunkt de siste 30 dagene, så det som slettes, kan finnes der i høyst 30 dager. Den ukentlige sikkerhetskopien har målingene og værvarslene, ikke tokenene. Den ligger hos Cloudflare i 35 dager, og en kryptert kopi av den ligger hos Backblaze i Nederland i 40 dager."
-        }
-      ]
-    },
-    {
-      "id": "luftrom",
-      "heading": "Luftrom",
-      "sections": [
-        {
-          "heading": "Hva som hentes og lagres",
-          "text": "Den felles luftromstjenesten henter luftrommet fra openAIP (CC BY-NC 4.0) og sammenligner det med luftrom.info hos GitHub, én gang i døgnet for Norge, Sverige og Finland og én gang i uka for resten av verden. Den henter også NOTAM for Norge, Sverige og Finland fra NOTAM-tjenesten til den amerikanske luftfartsmyndigheten (FAA) hvert 5. minutt. Den lagrer bare luftrommet og NOTAM, ingenting om deg. Flylogg og Været sender bare området eller punktet de skal vise, aldri hvem som spør, og tjenesten logger ikke området. En sikkerhetskopi av oppsettet og NOTAM tas hver natt, og av luftrommet én gang i uka. Den ligger hos Cloudflare i 35 dager, og en kryptert kopi av den ligger hos Backblaze i Nederland i 40 dager."
-        }
-      ]
-    },
-    {
-      "id": "status",
-      "heading": "Status",
-      "sections": [
-        {
-          "heading": "Den åpne delen",
-          "text": "Status viser om sidene er oppe, oppetiden, svartiden og hendelser. Den lagrer ingenting om deg. Tallene hentes av serveren fra sjekkene på GitHub, så nettleseren din spør ikke GitHub eller de andre sidene."
-        },
-        {
-          "heading": "Avansert",
-          "text": "Den avanserte delen er bare for meg. Sidene sender driftstall dit, som jobber, grafer over kall og svartider, feil og kopier, uten noe om brukerne. Der står også en samlet logg over revisjon og feil fra sidene de siste 30 dagene, med tid, handling og om det var meg, en bruker eller systemet, men aldri hvem brukeren var. Statussiden lagrer bare den siste rapporten fra hver side, og tilstanden ved hver rapport i 30 dager. En sikkerhetskopi av statussiden tas hver natt. Den ligger hos Cloudflare i 35 dager, og en kryptert kopi av den ligger hos Backblaze i Nederland i 40 dager."
-        },
-        {
-          "heading": "Tokener til API og MCP",
-          "text": "Tokenene lages i den felles kontoen (se Konto og nivåer over), og bare jeg kan bruke dem mot statussiden. Statussiden lagrer bare hvor mange kall hvert token har gjort i dag, som ett tall som skrives over hver dag, sammen med kontoens id for tokenet."
-        },
-        {
-          "heading": "Reservesiden",
-          "text": "Reservesiden på hofstadnet.github.io/status leveres av GitHub Pages. Da gjelder personvernreglene til GitHub."
-        }
-      ]
-    },
-    {
-      "id": "kunnskap",
-      "heading": "Kunnskap",
-      "sections": [
-        {
-          "heading": "Innlogging og tilgang",
-          "text": "Kunnskap på app.hofstad.net/kunnskap/ har samme innlogging som de andre sidene. Tilgangen kommer fra den felles kontoen (se Konto og nivåer over), og jeg kan gi tilgang bare til Kunnskap. Kunnskap lagrer ingenting om deg: ikke hvilke leksjoner du har lest, og ikke svarene dine."
-        },
-        {
-          "heading": "Eksempeldagene",
-          "text": "Øvelsene har eksempeldager med spor fra ekte turer som jeg har valgt ut: mine egne, og turer andre piloter fløy fra samme startsted samme dag. De andre pilotene vises bare som «Pilot 2», «Pilot 3» og så videre, uten navn, klubb eller vinge, og sporene er forenklet til noen hundre punkter. Bare de jeg har gitt tilgang til Kunnskap, ser dem. Vil du ikke at turen din skal være med, sier du fra, så fjerner jeg den."
-        },
-        {
-          "heading": "Været i øvelsene",
-          "text": "Varsel og målinger i øvelsene hentes av nettleseren din fra Været på samme side, med din egen innlogging. Kunnskap lagrer dem ikke."
-        },
-        {
-          "heading": "Kopi",
-          "text": "Innholdet har alle tidligere versjoner. En sikkerhetskopi tas hver natt og ligger hos Cloudflare i 35 dager."
-        }
-      ]
-    }
+  title: 'Personvern',
+  description: 'Hva app.hofstad.net med Flylogg, Været, Status og Kunnskap lagrer om deg, hvorfor, og hvilke rettigheter du har.',
+  summary: 'Personvernet for app.hofstad.net: Flylogg, Været, Status og Kunnskap, også på de egne adressene flights.hofstad.net, wx.hofstad.net og status.hofstad.net. Siden lagrer bare det den trenger for å virke. Du kan lese dette uten å logge inn.',
+  contents: 'Innhold',
+  updated: 'Sist endret 1. januar 2027.',
+  sites: [
+    { id: 'felles', heading: 'Felles for hele appen', sections: [
+      S('Hvem som står bak', 'Appen drives privat av meg, som en tjeneste for pilotene jeg gir tilgang. Jeg er ansvarlig for det som lagres. Spørsmål og ønsker om innsyn, retting eller sletting sender du med «Meld fra» i menyen, eller til meg direkte. Ingenting selges, og det er ingen annonser eller sporing. Bloggen på hofstad.net har sin egen personvernside.'),
+      S('Grunnlaget', 'Opplysningene om deg behandles for å levere tjenesten du har bedt om tilgang til (GDPR artikkel 6 nr. 1 b). Drift, sikkerhet, feilretting og turene som er hentet fra andre flylogger, bygger på berettiget interesse (artikkel 6 nr. 1 f): å holde tjenesten trygg og la klubben se flyaktiviteten. Varsler sendes bare når du har slått dem på. Ingen avgjørelser om deg tas automatisk.'),
+      S('Innlogging og konto', 'Du logger inn med Google gjennom Cloudflare Access. Bare adresser jeg har gitt tilgang, slipper inn. Access logger innlogginger med tid, e-postadresse og IP-adresse, og setter informasjonskapsler som holder deg innlogget i 24 timer. Den felles kontoen lagrer ikke e-postadressen, bare en sjekksum av den og en forkortet adresse, i tillegg til navnet, nivået, tilgangene, tokener (bare som sjekksum), favoritter og valg for forsiden, og når du sist var innom. Endringer i tilganger logges i ett år.'),
+      S('Meld fra', 'Meldinger om feil og forslag lagres med teksten, siden du sto på, skjermstørrelse, visning, en kort beskrivelse av nettleseren og hvem du er. Et skjermbilde følger med bare hvis du vil, og du ser det før du sender. Bare administratorene leser meldingene. Skjermbildet slettes etter 90 dager og meldingen etter ett år.'),
+      S('I nettleseren', 'Informasjonskapslene er bare de som trengs: innloggingen, hn_innlogget=1 (at du er innlogget, i ett døgn, uten noe om deg) og hn_visning (lys eller mørk visning, i ett år). Sidene lagrer også valg og en kopi av egne data i nettleseren, så de åpner raskt og virker uten nett. Det slettes når du logger ut.'),
+      S('Logger', 'Loggene har aldri IP-adresse, nettleserinfo, søkeord eller innholdet du sender inn, bare intern id og status. Cloudflare tar vare på dem i 7 dager.'),
+      S('Underleverandører', 'Cloudflare leverer sidene og lagrer databasene i Vest-Europa. Google står for innloggingen. Backblaze i Nederland har en kryptert kopi av sikkerhetskopiene, som bare jeg kan lese. Anthropic i USA leverer språkmodellen bak «Spør om turene», «Dagen forklart» og beskrivelsen av kamerabilder, og sletter forespørslene vanligvis innen 30 dager. Varsler i nettleseren går gjennom varseltjenesten til nettleseren din (Google, Apple, Mozilla eller Microsoft), uten innhold. GitHub har kildekoden og reservesiden for Status. Cloudflare, Google, Anthropic, GitHub og varseltjenestene er amerikanske selskaper. Overføringen til USA bygger på EU–USA-rammeverket for personvern der selskapet er sertifisert, og ellers på EU-kommisjonens standardavtaler.'),
+      S('Hvor lenge', 'Det du lagrer, står til du eller jeg sletter det, eller du fjernes fra kontoen. Sikkerhetskopiene hos Cloudflare har det som er slettet i høyst fem uker, og kopien hos Backblaze i høyst ti uker.'),
+      S('Rettighetene dine', 'Du kan be om innsyn i, retting og sletting av opplysningene om deg, be om at behandlingen begrenses, og protestere mot det som bygger på berettiget interesse. Under Konto › Innstillinger kan du laste ned alt sidene har om deg i én fil. Mener du at opplysningene behandles feil, kan du klage til Datatilsynet (datatilsynet.no).'),
+    ] },
+    { id: 'flylogg', heading: 'Flylogg', sections: [
+      S('Hva som lagres', 'Turene du logger med sporfilen, utstyret og loggen over det, egne startsteder, oppgaver, samlinger, innstillinger og profilen din (sertifikater, en kort tekst og et profilbilde hvis du laster opp et). Bilder lagres uten skjult informasjon som posisjon og kamera. Nøkler til API-et lagres bare som sjekksum, og koblinger til andre flylogger kryptert.'),
+      S('Hvem som ser hva', 'Du velger om hver tur er privat, for klubben eller for alle brukerne. Nye turer er synlige for alle brukerne hvis du ikke velger noe annet. De som ser en tur, ser vingen og sporet. Notatene og vurderingene dine ser bare du. Piloter i samme klubb ser navnene til hverandre.'),
+      S('Turer fra andre flylogger', 'Jeg kan hente inn offentlige turer fra andre flylogger for piloter i klubbene og for dem som fløy fra samme startsted samme dag: navn, klubb, tider, vinge, startsted og spor. De vises bare for meg og dem med nivået VIP eller Admin, som bare kan lese dem, og aldri gjennom API-et. Tall per startsted og dag, uten navn, går til Været. Vil du ikke være med, sier du fra, så fjernes du.'),
+      S('Spør om turene', 'For VIP og Admin. Spørsmålet og treffene (dato, startsted, vinge og tall, aldri notater eller navn på piloter) sendes til språkmodellen hos Anthropic, som tolker spørsmålet og skriver svaret. Stedsnavn slås opp hos Kartverket. Spørsmålene lagres ikke hos oss, bare antallet per måned.'),
+      S('Kart og tjenester i nettleseren', 'Kart, flyfoto, terreng og vær hentes av nettleseren din fra Kartverket, Geonorge, OpenStreetMap, Esri, Amazon Web Services og Open-Meteo. De ser IP-adressen din og området du ser på.'),
+    ] },
+    { id: 'vaeret', heading: 'Været', sections: [
+      S('Hva som lagres', 'Været lagrer målinger og varsler, ikke opplysninger om deg. Kart, målinger og bilder hentes av serveren, så nettleseren din kontakter bare Været. Favorittene og området du velger på Flyvær lagres i den felles kontoen.'),
+      S('Webkameraer', 'Bildene vises bare for innloggede og lagres i høyst 30 dager. Folk kan være med langt unna: si fra, så slettes bildet. Som en prøve sendes noen bilder i dagslys til bildemodellen hos Anthropic, som beskriver skyer og sikt. Vi tar bare vare på beskrivelsen.'),
+      S('Dagen forklart', 'Teksten på Flyvær skrives av språkmodellen hos Anthropic ut fra tallene i varselet og navnene på startstedene. Ingenting om deg sendes dit. Teksten lagres i høyst 14 dager.'),
+      S('Posisjon', 'Nærmest bruker posisjonen bare i nettleseren. «Nær meg» på Flyvær sender den avrundet til omtrent én kilometer og lagrer den ikke.'),
+      S('Varsel kvelden før', 'Slår du på varsel, lagres valget og grensene dine i kontoen, og adressen nettleseren gir til varsler. Adressen slettes når du slår varselet av, og varslene slettes dagen etter.'),
+    ] },
+    { id: 'luftrom', heading: 'Luftrom', sections: [
+      S('Den felles luftromstjenesten', 'Flylogg og Været får luftrom og NOTAM fra en felles tjeneste. Den får bare området som skal vises, aldri hvem som spør, og lagrer ingenting om deg.'),
+    ] },
+    { id: 'status', heading: 'Status', sections: [
+      S('Den åpne og den avanserte delen', 'Status viser om sidene er oppe og lagrer ingenting om deg. Den avanserte delen er bare for meg og har driftstall og en logg over hendelser uten navn på brukere, i 30 dager. Reservesiden på GitHub Pages følger personvernreglene til GitHub.'),
+    ] },
+    { id: 'kunnskap', heading: 'Kunnskap', sections: [
+      S('Hva som lagres', 'Kunnskap lagrer ingenting om deg, heller ikke hva du har lest eller svart. Eksempeldagene har spor fra ekte turer der de andre pilotene bare heter «Pilot 2» og så videre. Vil du ikke at turen din skal være med, sier du fra.'),
+    ] },
   ],
-  "blog": "Personvernet for bloggen på hofstad.net står på",
-  "blogLink": "hofstad.net/personvern",
-  "lang": "nb"
+  blog: 'Personvernet for bloggen på hofstad.net står på',
+  blogLink: 'hofstad.net/personvern',
+  lang: 'nb',
 };
