@@ -31,7 +31,11 @@ test('siden er åpen, escapet og uten innebygd kode eller stil', async () => {
     const html = await res.text();
     assert.match(html, /<h2 id="flylogg">/);
     assert.match(html, /<h2 id="felles">/);
-    assert.ok(!/<script>|<script [^>]*>[^<]|style=|\son[a-z]+=/i.test(html.replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/g, '')), path);
+    // Alle skript er filer fra siden selv, uten innhold, og ingen stil- eller hendelsesattributter
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+    assert.equal(scripts.length, (html.match(/<script\b/gi) || []).length, path);
+    for (const [, attrs, body] of scripts) assert.ok(/\ssrc="\/[^"]+"/.test(attrs) && body.trim() === '', attrs);
+    assert.ok(!/\sstyle=|\son[a-z]+=/i.test(html), path);
     assert.ok(!html.includes('<!-- personvern -->') && !html.includes('{title}'), path);
   }
   assert.match(await (await worker.fetch(new Request('https://app.example.invalid/privacy/'), env)).text(), /<html lang="en"/);
