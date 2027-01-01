@@ -56,7 +56,10 @@ a.part { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align
 /* Murverk: skallet setter grid-row-end: span N etter høyden på kortet (app.js masonry), så korte kort ikke lager hull */
 .cards.mason { grid-auto-rows: 4px; row-gap: 0; }
 .cards.mason > * { margin-bottom: 16px; }
-@media (min-width: 1200px) { .cards > .cam { grid-column: span 2; } }
+@media (min-width: 1200px) { .cards > .cam, .cards > .map { grid-column: span 2; } }
+/* Kartet fra delen (kind map): boksen fylles av modulen (mapcard.js i Været), som har sine egne stiler */
+.mapcard { min-height: 260px; }
+.map-wait { margin: 10px 0 0; color: var(--soft, #8FA2AE); font-size: .9rem; }
 .card { display: flex; flex-direction: column; gap: 10px; }
 .card-head { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .card-head > :first-child { grid-row: span 2; }

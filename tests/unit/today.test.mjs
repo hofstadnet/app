@@ -10,7 +10,7 @@ test('lenker fra delene holdes inne i delen', () => {
   }
 });
 
-test('kort vaskes: kjente typer, høyst 3, tekst og tall', () => {
+test('kort vaskes: kjente typer, høyst 4, tekst og tall', () => {
   const cards = cleanCards('vaeret', { v: 1, cards: [
     { id: 'a', title: 'A', kind: 'list', priority: 150, rows: [{ label: 'x', value: 1, href: 'https://example.invalid' }] },
     { id: 'b', title: 'B', kind: 'html' },
@@ -18,8 +18,9 @@ test('kort vaskes: kjente typer, høyst 3, tekst og tall', () => {
     { id: 'd', title: 'D', kind: 'stat', value: '3', tone: 'rød' },
     { id: 'e', title: 'E', kind: 'status' },
     { id: 'f', title: 'F', kind: 'status' },
+    { id: 'g', title: 'G', kind: 'status' },
   ] });
-  assert.deepEqual(cards.map((c) => c.id), ['a', 'd', 'e']);
+  assert.deepEqual(cards.map((c) => c.id), ['a', 'd', 'e', 'f']);
   assert.equal(cards[0].priority, 100);
   assert.equal(cards[0].rows[0].href, '');
   assert.equal(cards[1].tone, 'calm');
@@ -179,4 +180,24 @@ test('forsiden: ferdige oppsett', async () => {
   const more = [...w, { key: 'vaeret:fav2-kamera', part: 'vaeret', priority: 150, cam: true }];
   assert.ok(arrange(more, saved).shown.some((x) => x.key === 'vaeret:fav2-kamera'));
   assert.equal(layoutPref({ v: { order: [], hide: [], preset: 'x' } }).preset, undefined);
+});
+
+test('forsiden: kartet som kort og «Kart først»', async () => {
+  const { cleanCards, presetLayout, MAX_CARDS } = await import('../../public/today.js');
+  const body = { v: 1, cards: [
+    { id: 'kart', title: 'Kart', priority: 70, kind: 'map', href: '#/kart', map: { module: 'mapcard.js', ids: ['st-a', 'BAD', 'st-a', 'st-b'] } },
+    { id: 'kart2', title: 'Kart', priority: 70, kind: 'map', map: { module: '../ut.js', ids: [] } },
+    { id: 'a', title: 'A', priority: 1, kind: 'stat' }, { id: 'b', title: 'B', priority: 1, kind: 'stat' }, { id: 'c', title: 'C', priority: 1, kind: 'stat' },
+  ] };
+  const out = cleanCards('vaeret', body);
+  assert.equal(out.length, MAX_CARDS);
+  assert.deepEqual(out[0].map, { module: 'vaeret/mapcard.js', ids: ['st-a', 'st-b'] });
+  assert.ok(!out.some((c) => c.id === 'kart2'), 'modul utenfor delen gir ikke noe kort');
+  const w = [
+    { key: 'vaeret:fav', part: 'vaeret', priority: 180, places: true }, { key: 'vaeret:fav-kamera', part: 'vaeret', priority: 181, cam: true },
+    { key: 'vaeret:kart', part: 'vaeret', priority: 70, map: true }, { key: 'flylogg:turer', part: 'flylogg', priority: 50 },
+  ];
+  assert.deepEqual(presetLayout('kart', w).order, ['vaeret:kart', 'vaeret:fav-kamera', 'vaeret:fav', 'flylogg:turer']);
+  assert.deepEqual(presetLayout('vaer', w).order, ['vaeret:fav-kamera', 'vaeret:fav', 'vaeret:kart', 'flylogg:turer']);
+  assert.ok(presetLayout('steder', w).order.includes('vaeret:kart'));
 });
