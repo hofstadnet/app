@@ -70,7 +70,7 @@ export const NB = {
         },
         {
           "heading": "Startstedsregisteret",
-          "text": "Startstedene fra flyloggen der klubbturene hentes, er felles for alle brukerne, og bare jeg legger dem inn. Henter du startsteder eller detaljer om dem med bokmerket som mangler i registeret, lagres de som forslag med hvem som sendte dem. Bare jeg ser forslagene, og godtar eller avviser dem. Et godtatt startsted husker hvem det kom fra. Startsteder uten koordinater kan få en posisjon regnet ut fra første punkt i sporene du har hentet derfra. Den lagres som forslag på samme måte, uten selve sporene."
+          "text": "Startstedene fra flyloggen der klubbturene hentes, er felles for alle brukerne, og bare jeg legger dem inn. Henter du startsteder eller detaljer om dem med bokmerket som mangler i registeret, lagres de som forslag med hvem som sendte dem. Bare jeg ser forslagene, og godtar eller avviser dem. Et godtatt startsted husker hvem det kom fra. Har noen lagt et bilde på startstedet der, henter jeg det også. Det lagres gjort mindre og uten metadata (som kamera, tidspunkt og posisjon), vises for alle innloggede på stedssiden og sier at det er fra brukerne der. Startsteder uten koordinater kan få en posisjon regnet ut fra første punkt i sporene du har hentet derfra. Den lagres som forslag på samme måte, uten selve sporene."
         },
         {
           "heading": "Kart, terreng og stedsnavn",
@@ -264,7 +264,7 @@ export const EN = {
         },
         {
           "heading": "The takeoff register",
-          "text": "The takeoffs from the flight log the club flights come from are shared by all users, and only I add them. If you fetch takeoffs or details about them with the bookmarklet and they are missing from the register, they are stored as suggestions with who sent them. Only I see the suggestions, and accept or reject them. An accepted takeoff remembers who it came from. Takeoffs without coordinates can get a position calculated from the first point of the tracks you have fetched from there. It is stored as a suggestion in the same way, without the tracks themselves."
+          "text": "The takeoffs from the flight log the club flights come from are shared by all users, and only I add them. If you fetch takeoffs or details about them with the bookmarklet and they are missing from the register, they are stored as suggestions with who sent them. Only I see the suggestions, and accept or reject them. An accepted takeoff remembers who it came from. If someone has added a photo of the takeoff there, I fetch it too. It is stored made smaller and without metadata (such as camera, time and position), is shown to everyone signed in on the takeoff page, and says that it comes from the users there. Takeoffs without coordinates can get a position calculated from the first point of the tracks you have fetched from there. It is stored as a suggestion in the same way, without the tracks themselves."
         },
         {
           "heading": "Maps, terrain and place names",
