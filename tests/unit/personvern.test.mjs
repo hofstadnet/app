@@ -31,10 +31,9 @@ test('siden er åpen, escapet og uten innebygd kode eller stil', async () => {
     const html = await res.text();
     assert.match(html, /<h2 id="flylogg">/);
     assert.match(html, /<h2 id="felles">/);
-    // Alle skript er filer fra siden selv, uten innhold, og ingen stil- eller hendelsesattributter
-    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
-    assert.equal(scripts.length, (html.match(/<script\b/gi) || []).length, path);
-    for (const [, attrs, body] of scripts) assert.ok(/\ssrc="\/[^"]+"/.test(attrs) && body.trim() === '', attrs);
+    // Bare de to skriptfilene fra malen, uten innhold, og ingen stil- eller hendelsesattributter
+    const rest = html.replace('<script src="/theme.js"></script>', '').replace('<script type="module" src="/nf.js"></script>', '');
+    assert.ok(!rest.toLowerCase().includes('<script'), path);
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(html), path);
     assert.ok(!html.includes('<!-- personvern -->') && !html.includes('{title}'), path);
   }
