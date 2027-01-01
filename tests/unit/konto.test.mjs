@@ -6,6 +6,8 @@ test('fellespakken og Konto-svaret går gjennom, resten av Konto ikke', () => {
   for (const p of ['/konto/shell/v1/shell.js', '/konto/shell/v1/tokens.css', '/konto/shell/badges.css', '/konto/shell/v1/fonts/fonts.css', '/konto/shell/v1/fonts/inter-latin-400.woff2']) assert.equal(kontoRoute(p)?.kind, 'shell', p);
   assert.equal(kontoRoute('/api/konto/me').kind, 'me');
   assert.equal(kontoRoute('/api/konto/login').kind, 'login');
+  assert.equal(kontoRoute('/api/konto/meld').kind, 'meld');
+  assert.equal(kontoRoute('/api/konto/meld/x').kind, 'blocked');
   for (const p of ['/api/konto/prefs', '/api/konto/prefs/forside']) assert.equal(kontoRoute(p).kind, 'prefs', p);
   for (const p of ['/api/konto/admin/users', '/api/konto/tokens', '/api/konto/me/x']) assert.equal(kontoRoute(p).kind, 'blocked', p);
   assert.deepEqual(kontoRoute('/konto'), { kind: 'page', to: '/api/konto/side?sti=%2Fkonto%2F' });
