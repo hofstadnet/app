@@ -61,7 +61,7 @@ Forsiden og kortene bruker klassene fra fellespakken (`hn-hero`, `hn-lead`, `hn-
 
 Toppfeltet, sidemenyen (PC) og bunnmenyen (mobil) kommer fra fellespakken i Konto (`konto/shell/v1/`, hofstadnet/account).
 Skallet har egen binding til Konto (`ACCOUNT`, [beslutning 0004](docs/decisions/0004-direkte-binding-til-konto.md)):
-filene, `/api/konto/me` og `/api/konto/prefs` (forsidens innstillinger, eget rom i Konto) går rett dit med
+filene, `/api/konto/me`, `/api/konto/prefs` (forsidens innstillinger, eget rom i Konto) og `/api/konto/meld` («Meld fra» i menyen, bare POST) går rett dit med
 `site: 'app'` (`src/konto.js`), og delene spørres ikke. Access står foran `/api/konto` her (`infra/main.tf`), og Konto
 sjekker JWT-en selv og tar e-posten bare derfra. På forsiden har menyen «Felles» og delene, og skallet henter ingen menyer der. Under `/<del>/` bruker delen
 sin egen meny (`api/produkt/v1/meny`). Søk i Felles åpner et søkevindu over siden man står på. Reserven er `/sok`, som sender til forsiden med `?q=`, og

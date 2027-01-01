@@ -79,7 +79,8 @@ const noStore = (to) => new Response(null, { status: 302, headers: { Location: t
 async function konto(req, env, url, k, local) {
   if (k.kind === 'page') return noStore(k.to);
   if (k.kind === 'blocked') return text(404, 'Brukes på delenes egne adresser');
-  if (k.kind === 'prefs' ? !['GET', 'PUT', 'DELETE'].includes(req.method) : req.method !== 'GET') return text(405, 'Ikke støttet');
+  const methods = k.kind === 'prefs' ? ['GET', 'PUT', 'DELETE'] : k.kind === 'meld' ? ['POST'] : ['GET'];
+  if (!methods.includes(req.method)) return text(405, 'Ikke støttet');
   if (k.kind === 'login') return noStore('/');
   const acc = env.ACCOUNT;
   if (k.kind === 'shell') {
