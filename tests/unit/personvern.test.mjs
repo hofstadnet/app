@@ -63,3 +63,9 @@ test('bunnteksten på skallets sider lenker til appens egen personvernside', () 
     assert.ok(!html.includes('hofstad.net/personvern'), f);
   }
 });
+
+test('siden har det GDPR artikkel 13 krever: grunnlag, underleverandører med land, rettigheter og klage', () => {
+  const all = JSON.stringify(NB);
+  for (const need of ['artikkel 6 nr. 1 b', 'artikkel 6 nr. 1 f', 'Anthropic i USA', 'standardavtaler', 'Datatilsynet', 'innsyn', 'protestere', 'Backblaze i Nederland']) assert.ok(all.includes(need), need);
+  assert.deepEqual(NB.sites.find((s) => s.id === 'felles').sections.map((x) => x.heading).slice(-3), ['Underleverandører', 'Hvor lenge', 'Rettighetene dine']);
+});

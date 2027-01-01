@@ -25,6 +25,9 @@ finne det som gjaldt dem, og teksten lå i et annet repo enn appen. Testpilotene
 - Skallet lager én side selv (`src/personvern.js`), fra malen `public/personvern.html`, med samme CSP som resten.
 - Adressen til personvernerklæringen i innloggingsappen hos Google må byttes til den nye siden.
 - Røyktesten etter publisering sjekker at siden svarer med hele teksten.
+- 1.1.2027: teksten er kortet ned til det GDPR artikkel 13 krever (hva, hvorfor, grunnlag, underleverandører med land og
+  overføringsgrunnlag, hvor lenge, rettigheter og klage til Datatilsynet). Detaljer om enkeltfunksjoner tas bare med når
+  de gjelder personopplysninger.
 
 ## Alternativer som ble vurdert
 - **Beholde alt på hofstad.net:** én side, men bloggen og appen blandes, og teksten ligger langt fra koden. Forkastet.

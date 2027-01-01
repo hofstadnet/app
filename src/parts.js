@@ -47,7 +47,7 @@ export const ORDERED = [...PARTS].sort((a, b) => (a.order ?? 50) - (b.order ?? 5
  * Hver kontroll: { path, expect: 'ok' | 'closed', min } der min er minste lengde på svaret.
  */
 export function smokeChecks(parts = PARTS) {
-  const out = [{ path: '/', expect: 'ok' }, { path: '/personvern/', expect: 'ok', min: 20000 }];
+  const out = [{ path: '/', expect: 'ok' }, { path: '/personvern/', expect: 'ok', min: 8000 }];
   for (const p of parts) {
     for (const s of p.smoke?.open || []) out.push({ path: `/${p.id}/${s}`, expect: 'ok' });
     for (const s of p.smoke?.closed || []) out.push({ path: `/${p.id}/${s}`, expect: 'closed' });
