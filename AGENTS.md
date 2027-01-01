@@ -33,4 +33,6 @@ Hele appen med alle delene lokalt, og en full gjennomgang som bruker: skillen
   miljøene.
 - Innstillingene i GitHub (regelsett, påkrevde sjekker, miljøer, variabler) endres i `github.json` i
   [hofstadnet/operations](https://github.com/hofstadnet/operations), ikke i nettleseren.
+- Personvernet for hele appen står i `src/personvern-tekst.js` (app.hofstad.net/personvern/, beslutning 0005). Endres det
+  som lagres i en del, eller tjenestene en del bruker, endres teksten der i samme omgang, på norsk og engelsk.
 - Valg som binder siden for lengre tid, får et beslutningsnotat i [docs/decisions/](docs/decisions/).

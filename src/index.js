@@ -4,6 +4,7 @@
 import { PARTS, ORDERED } from './parts.js';
 import { match, inner, outerLocation, blocked, isLocal } from './route.js';
 import { homePage } from './home.js';
+import { PRIVACY, privacyRedirect, privacyPage } from './personvern.js';
 import { kontoRoute, emptyShell, pagePath, sidePart, LOGIN, ME, SITE } from './konto.js';
 
 const text = (status, body) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -15,6 +16,13 @@ export default {
     if (url.pathname === '/' || url.pathname === '/index.html') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return text(405, 'Bare GET');
       return homePage(env, req, ORDERED);
+    }
+    // Personvernsiden for hele appen, åpen uten innlogging (src/personvern.js, beslutning 0005)
+    const pv = privacyRedirect(url.pathname);
+    if (pv) return new Response(null, { status: 301, headers: { Location: pv } });
+    if (PRIVACY[url.pathname]) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return text(405, 'Bare GET');
+      return privacyPage(env, req, url.pathname);
     }
     // Søkefeltet i fellespakken sender til /sok?q=. Forsiden gjør søket.
     // «Logg inn» i toppfeltet på forsiden (fellespakken lenker til api/login): samme vei som knappen på forsiden
