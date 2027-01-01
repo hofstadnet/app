@@ -1,19 +1,21 @@
-// Personvernsiden til appen: /personvern/ (norsk) og /privacy/ (engelsk), åpen uten innlogging (Access står bare foran
+// Personvernsiden til appen: /personvern/, åpen uten innlogging (Access står bare foran
 // /<del>/api og /api/konto). Teksten står i src/personvern-tekst.js, og siden lages fra malen public/personvern.html med
 // samme CSP som resten av skallet: ingen innebygd kode eller stil, all tekst escapes (beslutning 0005).
-import { NB, EN } from './personvern-tekst.js';
+import { NB } from './personvern-tekst.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const PRIVACY = {
-  '/personvern/': { text: NB, other: '/privacy/', blog: 'https://hofstad.net/personvern/' },
-  '/privacy/': { text: EN, other: '/personvern/', blog: 'https://hofstad.net/en/privacy/' },
+  '/personvern/': { text: NB, blog: 'https://hofstad.net/personvern/' },
 };
 
-/** Videresending til adressen med skråstrek, for /personvern, /personvern.html (malen) og /privacy. null ellers. */
+/**
+ * Videresending til /personvern/ fra /personvern, /personvern.html (malen) og /privacy(/). Appen har ikke engelsk ennå,
+ * så den engelske adressen fra 1.1.2027 sender til den norske, med samme anker. null ellers.
+ */
 export function privacyRedirect(pathname) {
   if (pathname === '/personvern' || pathname === '/personvern.html') return '/personvern/';
-  if (pathname === '/privacy') return '/privacy/';
+  if (pathname === '/privacy' || pathname === '/privacy/') return '/personvern/';
   return null;
 }
 
@@ -24,7 +26,6 @@ export function privacyHtml(page) {
   const sites = t.sites.map((s) => `<section aria-labelledby="${esc(s.id)}"><h2 id="${esc(s.id)}">${esc(s.heading)}</h2>${
     s.sections.map((x) => `<h3>${esc(x.heading)}</h3><p>${esc(x.text)}</p>`).join('')}</section>`).join('\n');
   return `<article class="doc hn-card">
-      <p class="doc-lang"><a href="${esc(page.other)}" hreflang="${t.lang === 'nb' ? 'en' : 'nb'}" lang="${t.lang === 'nb' ? 'en' : 'nb'}">${esc(t.other)}</a></p>
       <h1>${esc(t.title)}</h1>
       <p class="doc-lead">${esc(t.summary)}</p>
       <nav aria-label="${esc(t.contents)}"><ul>${toc}</ul></nav>

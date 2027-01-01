@@ -1,23 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NB, EN } from '../../src/personvern-tekst.js';
+import * as TEKST from '../../src/personvern-tekst.js';
+
+const { NB } = TEKST;
 import { PRIVACY, privacyRedirect, privacyHtml, privacyPage } from '../../src/personvern.js';
 import worker from '../../src/index.js';
 
 const tpl = readFileSync(new URL('../../public/personvern.html', import.meta.url), 'utf8');
 const env = { ASSETS: { fetch: async (r) => (new URL(r.url).pathname === '/personvern.html' ? new Response(tpl, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : new Response('nei', { status: 404 })) } };
 
-test('norsk og engelsk har de samme avsnittene og ankrene som delene lenker til', () => {
+test('siden har ankrene delene lenker til, og bare norsk tekst til appen får engelsk', () => {
   const ids = ['felles', 'flylogg', 'vaeret', 'luftrom', 'status', 'kunnskap'];
   assert.deepEqual(NB.sites.map((s) => s.id), ids);
-  assert.deepEqual(EN.sites.map((s) => s.id), ids);
-  NB.sites.forEach((s, i) => assert.equal(s.sections.length, EN.sites[i].sections.length, `avsnittet ${s.id}`));
-  for (const s of [...NB.sites, ...EN.sites]) for (const x of s.sections) assert.ok(x.heading && x.text.length > 40, x.heading);
+  assert.deepEqual(Object.keys(TEKST), ['NB']);
+  for (const s of NB.sites) for (const x of s.sections) assert.ok(x.heading && x.text.length > 40, x.heading);
 });
 
 test('bloggen har sin egen side: ingen avsnitt om hofstad.net her, og ingen kildenavn uten åpent API', () => {
-  for (const t of [NB, EN]) {
+  for (const t of [NB]) {
     assert.ok(!t.sites.some((s) => s.id === 'hofstad-net'));
     const all = JSON.stringify(t);
     for (const bad of ['flysteder.', 'hpgt', 'LiveTrack', 'Web Analytics']) assert.ok(!all.includes(bad), bad);
@@ -37,15 +38,16 @@ test('siden er åpen, escapet og uten innebygd kode eller stil', async () => {
     assert.ok(!/\sstyle=|\son[a-z]+=/i.test(html), path);
     assert.ok(!html.includes('<!-- personvern -->') && !html.includes('{title}'), path);
   }
-  assert.match(await (await worker.fetch(new Request('https://app.example.invalid/privacy/'), env)).text(), /<html lang="en"/);
-  const h = privacyHtml({ text: { ...NB, title: '<b>x</b>' }, other: '/privacy/', blog: 'https://hofstad.net/personvern/' });
+  assert.match(await (await worker.fetch(new Request('https://app.example.invalid/personvern/'), env)).text(), /<html lang="nb"/);
+  const h = privacyHtml({ text: { ...NB, title: '<b>x</b>' }, blog: 'https://hofstad.net/personvern/' });
   assert.ok(h.includes('&lt;b&gt;x&lt;/b&gt;'));
 });
 
-test('gamle skrivemåter sendes til adressen med skråstrek', async () => {
+test('gamle skrivemåter og den engelske adressen sendes til /personvern/', async () => {
   assert.equal(privacyRedirect('/personvern'), '/personvern/');
   assert.equal(privacyRedirect('/personvern.html'), '/personvern/');
-  assert.equal(privacyRedirect('/privacy'), '/privacy/');
+  assert.equal(privacyRedirect('/privacy'), '/personvern/');
+  assert.equal(privacyRedirect('/privacy/'), '/personvern/');
   assert.equal(privacyRedirect('/personvern/'), null);
   const r = await worker.fetch(new Request('https://app.example.invalid/personvern'), env);
   assert.equal(r.status, 301);

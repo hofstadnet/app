@@ -10,7 +10,7 @@ ingenting om folk, mens appen har konto, flyspor, deling, KI og varsler. En pilo
 finne det som gjaldt dem, og teksten lå i et annet repo enn appen. Testpilotene skal kunne lese den før de logger inn.
 
 ## Beslutning
-- Personvernet for hele appen står på `https://app.hofstad.net/personvern/` (norsk) og `/privacy/` (engelsk), åpent uten
+- Personvernet for hele appen står på `https://app.hofstad.net/personvern/`, åpent uten
   innlogging. Access står bare foran `/<del>/api` og `/api/konto`, så siden er åpen som forsiden.
 - Teksten står i `src/personvern-tekst.js`, med de samme ankrene som før (`#felles`, `#flylogg`, `#vaeret`, `#luftrom`,
   `#status`, `#kunnskap`). Delene lenker dit også fra sine egne adresser.
@@ -18,10 +18,13 @@ finne det som gjaldt dem, og teksten lå i et annet repo enn appen. Testpilotene
   Teksten slås sammen først når endringen er i drift i delen.
 - hofstad.net beholder en kort side om bloggen, med lenke hit. Gamle lenker til app-avsnittene der sendes hit.
 
+- Siden er bare på norsk, som resten av appen (eieren 1.1.2027: «vente med engelsk personvern»). `/privacy/` sender til
+  `/personvern/`. En engelsk utgave kommer når appen får engelsk.
+
 ## Konsekvenser
 - Skallet lager én side selv (`src/personvern.js`), fra malen `public/personvern.html`, med samme CSP som resten.
 - Adressen til personvernerklæringen i innloggingsappen hos Google må byttes til den nye siden.
-- Røyktesten etter publisering sjekker at begge språkene svarer med hele teksten.
+- Røyktesten etter publisering sjekker at siden svarer med hele teksten.
 
 ## Alternativer som ble vurdert
 - **Beholde alt på hofstad.net:** én side, men bloggen og appen blandes, og teksten ligger langt fra koden. Forkastet.

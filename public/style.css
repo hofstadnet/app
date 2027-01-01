@@ -233,5 +233,4 @@ a.image:hover, a.image:focus-visible { outline: 2px solid var(--primary, #C8F238
 .doc p { margin: 0 0 12px; }
 .doc a { color: inherit; }
 .doc-lead { font-size: 17px; }
-.doc-lang { float: right; margin: 0 0 8px 12px; }
 .doc nav ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 0; padding: 0; list-style: none; }
