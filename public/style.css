@@ -23,9 +23,10 @@ h1, h2 { font-family: var(--display, 'Inter Tight', Inter, sans-serif); color: v
 /* Reservemenyen når fellespakken ikke svarer: på smal skjerm på egen linje under merket, aldri skjult */
 @media (max-width: 520px) { .top { flex-wrap: wrap; } .top .mode { margin-left: auto; } .top .nav { order: 3; flex-basis: 100%; margin-right: 0; overflow-x: auto; } }
 
-/* «I dag» bruker mer av bredden på store skjermer, forsiden og feilsidene er smalere */
+/* «I dag» er like bred som sidene i delene (--hn-max fra fellespakken, låst og lik overalt). Forsiden før innlogging og
+   feilsidene har ingen sidemeny og er smalere. */
 :root { --app-w: 1100px; }
-body:has(#today:not([hidden])) { --app-w: 2400px; }
+body:has(#today:not([hidden])) { --app-w: var(--hn-max, 1480px); }
 main { max-width: var(--app-w); box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
 .foot { width: min(var(--app-w) - 2 * clamp(16px, 4vw, 40px), calc(100% - 2 * clamp(16px, 4vw, 40px))); margin: 0 auto 24px; padding: 16px 0; border-top: 1px solid var(--rule, #22323C); color: var(--text, #C2D0D8); font-size: 12.5px; }
 .foot a { color: inherit; }
@@ -91,6 +92,8 @@ a.card-title:hover, a.card-title:focus-visible { text-decoration: underline; }
 .empty { color: var(--soft, #8FA2AE); }
 /* Før innlogging er det ingen sidemeny, så innholdet bruker hele bredden */
 body.hn-shell.no-nav main, body.hn-shell.no-nav > footer { margin-left: auto; }
+/* Med sidemenyen på PC: samme marg som delene, så innholdet står på samme sted når man bytter side */
+@media (min-width: 861px) { body.hn-shell:not(.no-nav) main { padding-top: var(--hn-pad-top, 32px); padding-left: var(--hn-pad, 40px); padding-right: var(--hn-pad, 40px); } }
 body.hn-shell:not(.no-nav) > footer { width: min(var(--app-w) - 2 * clamp(16px, 4vw, 40px), calc(100% - var(--hn-side-w, 232px) - 2 * clamp(16px, 4vw, 40px))); margin-left: calc(var(--hn-side-w, 232px) + clamp(16px, 4vw, 40px)); }
 @media (max-width: 860px) { body.hn-shell:not(.no-nav) > footer { width: calc(100% - 2 * clamp(16px, 4vw, 40px)); margin-left: auto; } }
 .hero-card .hn-logo { background: #C8F238; color: #12354A; }
