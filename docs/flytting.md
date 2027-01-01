@@ -1,8 +1,8 @@
 # Overgangen fra de gamle adressene
 
-Kristoffer sa ja 27.12.2026 kl. 18:18 («Kjør på»), og bokmerket i Flylogg kan dras på nytt. Været flyttes først.
+Eieren sa ja 27.12.2026 kl. 18:18 («Kjør på»), og bokmerket i Flylogg kan dras på nytt. Været flyttes først.
 
-Kristoffer 27.12.2026: de gamle adressene er knapt brukt, så de kan endres fritt. Planen er derfor enkel. Det som må
+Eieren 27.12.2026: de gamle adressene er knapt brukt, så de kan endres fritt. Planen er derfor enkel. Det som må
 virke som før, er bokmerket i Flylogg, API og MCP med token, mottaket fra værstasjonene og innloggingen.
 
 ## Hva skjer med adressene
