@@ -55,6 +55,14 @@ innloggingen til svaret er kommet, og menyen tegnes med en gang, så et bytte ti
 Er man ikke innlogget likevel, kommer landingssiden når svaret er der (eller etter 6 sekunder). «Logg ut» rydder også lokale data om brukeren som delene har meldt fra om (`local.js` i fellespakken), før Access logger ut.
 Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del svarer 404 uten HTML på en side (ikke `api/`) som nettleseren ber om. Siden får samme toppfelt fra fellespakken som forsiden uten innlogging (`public/nf.js`). Svarer ikke en del, eller svarer den med feil uten egen feilside på en side nettleseren ber om, kommer `public/503.html` med «Prøv igjen», «Til forsiden» og Status; API-et under delen får 503.
 
+## Personvern
+
+Personvernet for hele appen (Flylogg, Været, Status og Kunnskap, også på de egne adressene) står på `/personvern/` og
+`/privacy/` (engelsk), åpent uten innlogging ([beslutning 0005](docs/decisions/0005-egen-personvernside.md)). Teksten
+står i `src/personvern-tekst.js`, og `src/personvern.js` lager siden fra malen `public/personvern.html`. `/personvern`,
+`/personvern.html` og `/privacy` sendes til adressen med skråstrek. Delene lenker til ankrene `#felles`, `#flylogg`,
+`#vaeret`, `#luftrom`, `#status` og `#kunnskap`, så de endres ikke. Bloggen på hofstad.net har sin egen side.
+
 ## Toppfelt og meny
 
 Forsiden og kortene bruker klassene fra fellespakken (`hn-hero`, `hn-lead`, `hn-login`, `hn-features`, `hn-card`, `hn-btn`, `hn-foot`). `public/style.css` har bare det som er eget for app.
