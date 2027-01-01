@@ -57,10 +57,10 @@ Ukjente adresser gir `public/404.html` med lenke til forsiden, også når en del
 
 ## Personvern
 
-Personvernet for hele appen (Flylogg, Været, Status og Kunnskap, også på de egne adressene) står på `/personvern/` og
-`/privacy/` (engelsk), åpent uten innlogging ([beslutning 0005](docs/decisions/0005-egen-personvernside.md)). Teksten
+Personvernet for hele appen (Flylogg, Været, Status og Kunnskap, også på de egne adressene) står på `/personvern/`, åpent uten
+innlogging (bare norsk, som resten av appen) ([beslutning 0005](docs/decisions/0005-egen-personvernside.md)). Teksten
 står i `src/personvern-tekst.js`, og `src/personvern.js` lager siden fra malen `public/personvern.html`. `/personvern`,
-`/personvern.html` og `/privacy` sendes til adressen med skråstrek. Delene lenker til ankrene `#felles`, `#flylogg`,
+`/personvern.html` og `/privacy/` sendes til `/personvern/`. Delene lenker til ankrene `#felles`, `#flylogg`,
 `#vaeret`, `#luftrom`, `#status` og `#kunnskap`, så de endres ikke. Bloggen på hofstad.net har sin egen side.
 
 ## Toppfelt og meny
