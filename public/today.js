@@ -141,7 +141,7 @@ export function arrange(widgets, layout = null) {
   const byPri = widgets.filter((w) => w !== start).sort((a, b) => (b.priority || 0) - (a.priority || 0));
   const heroOf = (list) => (list[0]?.hero ? list[0].key : null);
   if (!layout) {
-    // En ny pilot: været øverst som for alle (Kristoffer 31.12.), så «Kom i gang», og uten de tomme kortene som bare
+    // En ny pilot: været øverst som for alle (eierens valg 31.12.), så «Kom i gang», og uten de tomme kortene som bare
     // gjentar stegene («Ingen favoritter ennå»). De kan legges til i Tilpass.
     if (start) {
       const full = byPri.filter((w) => !w.empty);
