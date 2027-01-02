@@ -9,7 +9,7 @@ export const NB = {
   description: 'Hva app.hofstad.net med Flylogg, Været, Status og Kunnskap lagrer om deg, hvorfor, og hvilke rettigheter du har.',
   summary: 'Personvernet for app.hofstad.net: Flylogg, Været, Status og Kunnskap, også på de egne adressene flights.hofstad.net, wx.hofstad.net og status.hofstad.net. Siden lagrer bare det den trenger for å virke. Du kan lese dette uten å logge inn.',
   contents: 'Innhold',
-  updated: 'Sist endret 1. januar 2027.',
+  updated: 'Sist endret 2. januar 2027.',
   sites: [
     { id: 'felles', heading: 'Felles for hele appen', sections: [
       S('Hvem som står bak', 'Appen drives privat av Kristoffer D. Hofstad, som en tjeneste for pilotene jeg gir tilgang. Jeg er ansvarlig for det som lagres. Spørsmål og ønsker om innsyn, retting eller sletting sender du til personvern@hofstad.net, også uten å være innlogget, eller med «Meld fra» i menyen. Ingenting selges, og det er ingen annonser eller sporing. Bloggen på hofstad.net har sin egen personvernside.'),
@@ -33,7 +33,7 @@ export const NB = {
       S('Hva som lagres', 'Været lagrer målinger og varsler, ikke opplysninger om deg. Kart, målinger og bilder hentes av serveren, så nettleseren din kontakter bare Været. Favorittene og området du velger på Flyvær lagres i den felles kontoen.'),
       S('Webkameraer', 'Bildene vises bare for innloggede og lagres i høyst 30 dager. Folk kan være med langt unna: si fra, så slettes bildet. Som en prøve sendes noen bilder i dagslys til bildemodellen hos Anthropic, som beskriver skyer og sikt. Vi tar bare vare på beskrivelsen.'),
       S('Dagen forklart', 'Teksten på Flyvær skrives av språkmodellen hos Anthropic ut fra tallene i varselet og navnene på startstedene. Ingenting om deg sendes dit. Teksten lagres i høyst 14 dager.'),
-      S('Posisjon', 'Nærmest bruker posisjonen bare i nettleseren. «Nær meg» på Flyvær sender den avrundet til omtrent én kilometer og lagrer den ikke.'),
+      S('Posisjon', 'Nærmest og «Min posisjon» på kartet på I dag bruker posisjonen bare i nettleseren, og nettleseren spør først. «Nær meg» på Flyvær sender den avrundet til omtrent én kilometer og lagrer den ikke.'),
       S('Varsel kvelden før', 'Slår du på varsel, lagres valget og grensene dine i kontoen, og adressen nettleseren gir til varsler. Adressen slettes når du slår varselet av, og varslene slettes dagen etter.'),
     ] },
     { id: 'luftrom', heading: 'Luftrom', sections: [
