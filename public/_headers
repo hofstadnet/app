@@ -1,10 +1,11 @@
 # Bare forsiden og filene til skallet. Delene under /flylogg/, /vaeret/ og /status/ sender sine egne hoder.
 # worker-src og Trusted Types-policyen «sw»: bare for service workeren til forsiden (public/sw.js, registerWorker i app.js).
+# geolocation=(self): knappen «Min posisjon» på kartkortet fra Været (vaeret/mapcard.js), som spør først ved trykk.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'self'; require-trusted-types-for 'script'; trusted-types sw
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: geolocation=(), camera=(), microphone=()
+  Permissions-Policy: geolocation=(self), camera=(), microphone=()
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
   Cache-Control: no-cache
